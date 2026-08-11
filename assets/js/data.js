@@ -43,6 +43,34 @@ window.Data = (function () {
     return data;
   }
 
+  /** The owner's full studio row — Auth only carries the fields the shell needs. */
+  async function getStudio(studioId) {
+    const { data, error } = await db
+      .from('studios')
+      .select(STUDIO_FIELDS)
+      .eq('id', studioId)
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  /** Saves studio settings. Scoped by owner_id as well as id, alongside RLS. */
+  async function updateStudio(studioId, ownerId, payload) {
+    await requireUserId('studios update');
+    const { data, error } = await db
+      .from('studios')
+      .update(payload)
+      .eq('id', studioId)
+      .eq('owner_id', ownerId) // defence in depth alongside RLS
+      .select(STUDIO_FIELDS)
+      .single();
+    if (error) {
+      console.log('studios update error:', error);
+      throw error;
+    }
+    return data;
+  }
+
   /**
    * Uploads a cover image to the `studio-images` bucket under the owner's id
    * and returns its public URL. The bucket must exist and be public.
@@ -248,7 +276,7 @@ window.Data = (function () {
   }
 
   return {
-    createStudio, uploadStudioCover,
+    createStudio, getStudio, updateStudio, uploadStudioCover,
     listClasses, createClass, updateClass,
     listSessions, createSession, createSessions, updateSession, deleteSession,
     detectSessionColumns, uploadClassImage,

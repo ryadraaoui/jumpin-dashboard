@@ -8,6 +8,7 @@ window.Shell = (function () {
     { key: 'sessions', label: 'Sessions', href: 'sessions.html' },
     { key: 'bookings', label: 'Bookings', href: 'bookings.html' },
     { key: 'earnings', label: 'Earnings', href: 'earnings.html' },
+    { key: 'settings', label: 'Paramètres', href: 'settings.html' },
   ];
 
   function initials(name) {
