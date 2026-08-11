@@ -17,11 +17,11 @@
           New class
         </button>`,
     })}
-    <div class="mt-5 flex gap-1 rounded-full border border-ink/10 bg-cream p-1 text-sm sm:w-max">
+    <div class="mt-5 segment sm:w-max">
       ${['all', 'active', 'archived']
         .map(
           (key) =>
-            `<button data-filter="${key}" class="flex-1 rounded-full px-4 py-1.5 capitalize transition sm:flex-none">${key}</button>`
+            `<button data-filter="${key}" class="segment-item flex-1 capitalize sm:flex-none">${key}</button>`
         )
         .join('')}
     </div>
@@ -39,9 +39,7 @@
   function paintFilter() {
     Util.$$('[data-filter]').forEach((btn) => {
       const on = btn.dataset.filter === filter;
-      btn.className = `flex-1 rounded-full px-4 py-1.5 capitalize transition sm:flex-none ${
-        on ? 'bg-burgundy font-medium text-cream' : 'text-ink/60 hover:text-ink'
-      }`;
+      btn.className = `segment-item flex-1 capitalize sm:flex-none ${on ? 'is-active' : ''}`;
     });
   }
 
@@ -52,7 +50,7 @@
       c.credits_required != null ? `${c.credits_required} credits` : null,
     ].filter(Boolean);
 
-    return `<article class="rounded-2xl border border-ink/10 bg-cream px-5 py-5">
+    return `<article class="card px-5 py-5">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
@@ -65,7 +63,7 @@
           </div>
           ${
             c.description
-              ? `<p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink/55">${Util.escapeHtml(
+              ? `<p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">${Util.escapeHtml(
                   c.description
                 )}</p>`
               : ''
@@ -74,14 +72,14 @@
             ${meta
               .map(
                 (m) =>
-                  `<span class="rounded-full bg-sand px-2.5 py-1 text-xs text-ink/60">${Util.escapeHtml(
+                  `<span class="rounded-full bg-sand px-2.5 py-1 text-xs text-muted">${Util.escapeHtml(
                     m
                   )}</span>`
               )
               .join('')}
           </div>
         </div>
-        <button data-edit="${c.id}" class="shrink-0 rounded-full border border-ink/15 px-4 py-1.5 text-sm font-medium text-ink/70 transition hover:border-ink/30 hover:text-ink">Edit</button>
+        <button data-edit="${c.id}" class="shrink-0 btn-soft">Edit</button>
       </div>
     </article>`;
   }
@@ -160,13 +158,13 @@
                      placeholder="1" value="${c.credits_required ?? ''}" />
             </div>
           </div>
-          <label class="flex items-start gap-3 rounded-2xl border border-ink/10 bg-white px-4 py-3">
+          <label class="flex items-start gap-3 rounded-2xl border border-ink/[0.07] bg-sand px-4 py-3">
             <input type="checkbox" id="f-active" class="mt-0.5 h-4 w-4 accent-[#50212B]" ${
               c.is_active === false ? '' : 'checked'
             } />
             <span>
               <span class="block text-sm font-medium text-ink">Active</span>
-              <span class="block text-xs text-ink/50">Archived classes stay in your records but can't be scheduled.</span>
+              <span class="block text-xs text-muted">Archived classes stay in your records but can't be scheduled.</span>
             </span>
           </label>
           <p id="form-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>

@@ -12,7 +12,7 @@
     tailwind.config = {
       theme: {
         extend: {
-          colors: { sand: '#F7F3EC', burgundy: '#50212B', cream: '#ECE9E1', ink: '#1E0B10' },
+          colors: { sand: '#F7F3EC', burgundy: '#50212B', cream: '#ECE9E1', ink: '#1E0B10', muted: '#755058', rail: '#F0EAE3' },
         },
       },
     };
@@ -32,10 +32,10 @@
           </svg>
         </div>
         <h1 class="mt-5 font-display text-3xl font-semibold tracking-tight">Studio Dashboard</h1>
-        <p class="mt-2 text-sm text-ink/55">Sign in to manage your classes and bookings.</p>
+        <p class="mt-2 text-sm text-muted">Sign in to manage your classes and bookings.</p>
       </div>
 
-      <form id="login-form" class="rounded-3xl border border-ink/10 bg-cream px-6 py-7 shadow-sm" novalidate>
+      <form id="login-form" class="card px-6 py-7" novalidate>
         <div class="mb-4">
           <label class="label" for="email">Email</label>
           <input class="field" type="email" id="email" name="email" autocomplete="email"
@@ -48,7 +48,7 @@
             <input class="field pr-12" type="password" id="password" name="password"
                    autocomplete="current-password" placeholder="••••••••" required />
             <button type="button" id="toggle-pw"
-                    class="absolute inset-y-0 right-0 px-3 text-xs font-medium text-ink/45 transition hover:text-ink"
+                    class="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted transition hover:text-ink"
                     aria-label="Show password">Show</button>
           </div>
         </div>
@@ -60,7 +60,7 @@
         </button>
       </form>
 
-      <p class="mt-6 text-center text-xs text-ink/40">Studio owner access only.</p>
+      <p class="mt-6 text-center text-xs text-muted/70">Studio owner access only.</p>
     </div>
   </main>
 

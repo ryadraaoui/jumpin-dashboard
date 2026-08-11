@@ -21,11 +21,11 @@
           Add session
         </button>`,
     })}
-    <div class="mt-5 flex gap-1 rounded-full border border-ink/10 bg-cream p-1 text-sm sm:w-max">
+    <div class="mt-5 segment sm:w-max">
       ${['upcoming', 'past', 'cancelled']
         .map(
           (key) =>
-            `<button data-tab="${key}" class="flex-1 rounded-full px-4 py-1.5 capitalize transition sm:flex-none">${key}</button>`
+            `<button data-tab="${key}" class="segment-item flex-1 capitalize sm:flex-none">${key}</button>`
         )
         .join('')}
     </div>
@@ -43,9 +43,7 @@
   function paintTabs() {
     Util.$$('[data-tab]').forEach((btn) => {
       const on = btn.dataset.tab === tab;
-      btn.className = `flex-1 rounded-full px-4 py-1.5 capitalize transition sm:flex-none ${
-        on ? 'bg-burgundy font-medium text-cream' : 'text-ink/60 hover:text-ink'
-      }`;
+      btn.className = `segment-item flex-1 capitalize sm:flex-none ${on ? 'is-active' : ''}`;
     });
   }
 
@@ -67,7 +65,7 @@
     const full = cap > 0 && free === 0;
     const past = new Date(s.starts_at).getTime() < Date.now();
 
-    return `<article class="mb-3 rounded-2xl border border-ink/10 bg-cream px-5 py-4">
+    return `<article class="mb-3 card px-5 py-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
@@ -82,25 +80,25 @@
                 : ''
             }
           </div>
-          <p class="mt-1 text-sm text-ink/60">
+          <p class="mt-1 text-sm text-muted">
             ${Util.fmtDate(s.starts_at)} · ${Util.fmtTime(s.starts_at)}
             ${
               s.classes?.duration_minutes
-                ? `<span class="text-ink/35"> · ${s.classes.duration_minutes} min</span>`
+                ? `<span class="text-muted/60"> · ${s.classes.duration_minutes} min</span>`
                 : ''
             }
           </p>
-          <p class="mt-2 text-sm text-ink/55">
+          <p class="mt-2 text-sm text-muted">
             <span class="font-medium text-ink">${booked}</span> booked${
       cap ? ` of ${cap}` : ''
     }${cap && !s.is_cancelled ? ` · <span class="text-ink/70">${free} spot${free === 1 ? '' : 's'} left</span>` : ''}
           </p>
         </div>
         <div class="flex shrink-0 gap-2">
-          <button data-edit="${s.id}" class="rounded-full border border-ink/15 px-4 py-1.5 text-sm font-medium text-ink/70 transition hover:border-ink/30 hover:text-ink">Edit</button>
+          <button data-edit="${s.id}" class="btn-soft">Edit</button>
           ${
             s.is_cancelled
-              ? `<button data-restore="${s.id}" class="rounded-full border border-ink/15 px-4 py-1.5 text-sm font-medium text-ink/70 transition hover:border-ink/30 hover:text-ink">Restore</button>`
+              ? `<button data-restore="${s.id}" class="btn-soft">Restore</button>`
               : past
               ? ''
               : `<button data-cancel="${s.id}" class="rounded-full border border-rose-200 px-4 py-1.5 text-sm font-medium text-rose-700 transition hover:bg-rose-50">Cancel</button>`
@@ -213,18 +211,18 @@
           <div>
             <label class="label" for="f-spots">Spots</label>
             <input class="field" id="f-spots" type="number" disabled value="" />
-            <p class="mt-1.5 text-xs text-ink/50">
+            <p class="mt-1.5 text-xs text-muted">
               Capacity comes from the class itself, so every session of a class shares it.
               <a href="classes.html" class="font-medium text-burgundy hover:underline">Edit the class</a> to change it.
             </p>
           </div>
           ${
             isEdit && s.is_cancelled
-              ? `<label class="flex items-start gap-3 rounded-2xl border border-ink/10 bg-white px-4 py-3">
+              ? `<label class="flex items-start gap-3 rounded-2xl border border-ink/[0.07] bg-sand px-4 py-3">
                    <input type="checkbox" id="f-restore" class="mt-0.5 h-4 w-4 accent-[#50212B]" />
                    <span>
                      <span class="block text-sm font-medium text-ink">Restore this session</span>
-                     <span class="block text-xs text-ink/50">Make it bookable again.</span>
+                     <span class="block text-xs text-muted">Make it bookable again.</span>
                    </span>
                  </label>`
               : ''

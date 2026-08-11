@@ -193,21 +193,21 @@
 
     <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
-        <div class="flex items-center rounded-full border border-ink/10 bg-cream">
-          <button id="prev" class="rounded-l-full px-3 py-2 text-ink/55 transition hover:bg-ink/5 hover:text-ink" aria-label="Previous">
+        <div class="flex items-center overflow-hidden rounded-full border border-ink/[0.07] bg-white">
+          <button id="prev" class="rounded-l-full px-3 py-2 text-muted transition hover:bg-ink/5 hover:text-ink" aria-label="Previous">
             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg>
           </button>
-          <button id="next" class="rounded-r-full border-l border-ink/10 px-3 py-2 text-ink/55 transition hover:bg-ink/5 hover:text-ink" aria-label="Next">
+          <button id="next" class="rounded-r-full border-l border-ink/10 px-3 py-2 text-muted transition hover:bg-ink/5 hover:text-ink" aria-label="Next">
             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4l6 6-6 6"/></svg>
           </button>
         </div>
-        <button id="today" class="rounded-full border border-ink/10 bg-cream px-4 py-2 text-sm font-medium text-ink/70 transition hover:border-ink/25 hover:text-ink">Today</button>
+        <button id="today" class="btn-soft">Today</button>
         <p id="range-label" class="ml-1 font-display text-lg font-semibold tracking-tight text-ink sm:text-xl"></p>
       </div>
 
-      <div class="flex gap-1 rounded-full border border-ink/10 bg-cream p-1 text-sm">
-        <button data-mode="month" class="rounded-full px-4 py-1.5 transition">Month</button>
-        <button data-mode="week" class="rounded-full px-4 py-1.5 transition">Week</button>
+      <div class="segment">
+        <button data-mode="month" class="segment-item">Month</button>
+        <button data-mode="week" class="segment-item">Week</button>
       </div>
     </div>
 
@@ -243,9 +243,7 @@
   function paintModes() {
     Util.$$('[data-mode]').forEach((btn) => {
       const on = btn.dataset.mode === mode;
-      btn.className = `rounded-full px-4 py-1.5 transition ${
-        on ? 'bg-burgundy font-medium text-cream' : 'text-ink/60 hover:text-ink'
-      }`;
+      btn.className = `segment-item ${on ? 'is-active' : ''}`;
     });
   }
 
@@ -266,7 +264,7 @@
         ? used
             .map((d) => {
               const color = DISCIPLINE_COLORS[d.toLowerCase()] || FALLBACK_COLOR;
-              return `<span class="flex items-center gap-1.5 text-xs text-ink/55">
+              return `<span class="flex items-center gap-1.5 text-xs text-muted">
                 <span class="h-2.5 w-2.5 rounded-full" style="background:${color}"></span>
                 ${Util.escapeHtml(d)}
               </span>`;
@@ -296,7 +294,7 @@
       ${
         free === null
           ? ''
-          : `<span class="ml-auto hidden shrink-0 tabular-nums text-ink/45 sm:inline">${free}</span>`
+          : `<span class="ml-auto hidden shrink-0 tabular-nums text-muted/75 sm:inline">${free}</span>`
       }
     </button>`;
   }
@@ -325,11 +323,11 @@
               ? 'bg-burgundy font-semibold text-cream'
               : inMonth
               ? 'font-medium text-ink/70'
-              : 'text-ink/30'
+              : 'text-muted/50'
           }">${date.getDate()}</span>
           ${
             list.length
-              ? `<span class="text-[10px] text-ink/35">${list.length}</span>`
+              ? `<span class="text-[10px] text-muted/60">${list.length}</span>`
               : ''
           }
         </div>
@@ -340,23 +338,23 @@
             .join('')}
           ${
             moreMobile > 0
-              ? `<button type="button" data-more="${date.toISOString()}" class="w-full px-1 text-left text-[10px] font-medium text-ink/45 hover:text-ink sm:hidden">+${moreMobile} more</button>`
+              ? `<button type="button" data-more="${date.toISOString()}" class="w-full px-1 text-left text-[10px] font-medium text-muted/75 hover:text-ink sm:hidden">+${moreMobile} more</button>`
               : ''
           }
           ${
             moreDesktop > 0
-              ? `<button type="button" data-more="${date.toISOString()}" class="hidden w-full px-1 text-left text-xs font-medium text-ink/45 hover:text-ink sm:block">+${moreDesktop} more</button>`
+              ? `<button type="button" data-more="${date.toISOString()}" class="hidden w-full px-1 text-left text-xs font-medium text-muted/75 hover:text-ink sm:block">+${moreDesktop} more</button>`
               : ''
           }
         </div>
       </div>`);
     }
 
-    return `<div class="overflow-hidden rounded-2xl border border-ink/10 bg-cream">
-      <div class="grid grid-cols-7 border-b border-ink/10 bg-cream">
+    return `<div class="overflow-hidden card">
+      <div class="grid grid-cols-7 border-b border-ink/[0.07] bg-white">
         ${WEEKDAYS.map(
           (d) =>
-            `<div class="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wide text-ink/45">${d}</div>`
+            `<div class="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wide text-muted/75">${d}</div>`
         ).join('')}
       </div>
       <div class="grid grid-cols-7">${cells.join('')}</div>
@@ -426,7 +424,7 @@
       const date = addDays(start, i);
       const isToday = sameDay(date, today);
       return `<div class="border-l border-ink/[0.08] px-1 py-2 text-center">
-        <p class="text-[11px] uppercase tracking-wide text-ink/45">${WEEKDAYS[i]}</p>
+        <p class="text-[11px] uppercase tracking-wide text-muted/75">${WEEKDAYS[i]}</p>
         <p class="mx-auto mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-sm ${
           isToday ? 'bg-burgundy font-semibold text-cream' : 'font-medium text-ink/75'
         }">${date.getDate()}</p>
@@ -436,7 +434,7 @@
     const gutter = hours
       .map(
         (h) =>
-          `<div class="relative border-b border-transparent pr-2 text-right text-[10px] text-ink/40" style="height:${HOUR_PX}px">
+          `<div class="relative border-b border-transparent pr-2 text-right text-[10px] text-muted/70" style="height:${HOUR_PX}px">
             <span class="absolute -top-[6px] right-2">${
               h === 0 ? '12am' : h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h - 12}pm`
             }</span>
@@ -470,7 +468,7 @@
             )}</span>
             ${
               height > 46 && cap
-                ? `<span class="block truncate text-[10px] leading-tight text-ink/50">${freeOf(
+                ? `<span class="block truncate text-[10px] leading-tight text-muted">${freeOf(
                     s
                   )} of ${cap} spots left</span>`
                 : ''
@@ -486,7 +484,7 @@
       </div>`;
     }).join('');
 
-    return `<div class="overflow-hidden rounded-2xl border border-ink/10 bg-cream">
+    return `<div class="overflow-hidden card">
       <div class="overflow-x-auto">
         <div class="min-w-[44rem]">
           <div class="grid border-b border-ink/10" style="${cols}">
@@ -586,13 +584,13 @@
             const color = colorOf(s);
             const cap = capacityOf(s);
             return `<button type="button" data-open="${s.id}"
-              class="flex w-full items-center gap-3 rounded-2xl border border-ink/10 bg-white px-4 py-3 text-left transition hover:border-ink/25">
+              class="flex w-full items-center gap-3 rounded-2xl border border-ink/[0.07] bg-sand px-4 py-3 text-left transition hover:border-ink/25">
               <span class="h-8 w-1 shrink-0 rounded-full" style="background:${color}"></span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-ink ${
                   s.is_cancelled ? 'line-through opacity-60' : ''
                 }">${Util.escapeHtml(classOf(s).name || 'Class')}</span>
-                <span class="block text-xs text-ink/55">${Util.escapeHtml(
+                <span class="block text-xs text-muted">${Util.escapeHtml(
                   Util.fmtTime(s.starts_at)
                 )}${cap ? ` · ${freeOf(s)} of ${cap} spots left` : ''}</span>
               </span>
@@ -701,7 +699,7 @@
             ${
               hasInstructor()
                 ? ''
-                : `<p class="mt-1.5 text-xs text-ink/50">No <span class="font-mono text-[11px]">class_sessions.instructor_name</span> column, so this can't be saved yet. Add it and the field turns on by itself.</p>`
+                : `<p class="mt-1.5 text-xs text-muted">No <span class="font-mono text-[11px]">class_sessions.instructor_name</span> column, so this can't be saved yet. Add it and the field turns on by itself.</p>`
             }
           </div>
 
@@ -731,7 +729,7 @@
                   </select>
                 </div>
 
-                <div id="recurrence-panel" class="hidden space-y-4 rounded-2xl border border-ink/10 bg-white px-4 py-4">
+                <div id="recurrence-panel" class="hidden space-y-4 rounded-2xl border border-ink/[0.07] bg-sand px-4 py-4">
                   <div id="recurrence-days" class="hidden">
                     <p class="label">Jours</p>
                     <div class="flex flex-wrap gap-1.5">
@@ -747,11 +745,11 @@
                     <label class="label" for="f-until">End date</label>
                     <input class="field" id="f-until" name="until" type="date" />
                   </div>
-                  <p id="recurrence-summary" class="text-xs text-ink/60"></p>
+                  <p id="recurrence-summary" class="text-xs text-muted"></p>
                 </div>`
           }
 
-          <div class="rounded-2xl border border-ink/10 bg-white px-4 py-4">
+          <div class="rounded-2xl border border-ink/[0.07] bg-sand px-4 py-4">
             <div class="grid grid-cols-3 gap-3">
               <div>
                 <label class="label" for="f-duration">Duration (min)</label>
@@ -766,7 +764,7 @@
                 <input class="field" id="f-credits" name="credits_required" type="number" min="0" max="999" />
               </div>
             </div>
-            <p class="mt-2.5 text-xs text-ink/50">
+            <p class="mt-2.5 text-xs text-muted">
               ${
                 hasSlots()
                   ? 'Spots are saved on this session as <span class="font-mono text-[11px]">available_slots</span>. Duration and credits live on the class, so editing those updates the class.'
@@ -782,8 +780,8 @@
                    ${hasImage() ? '' : 'disabled'} />
             ${
               hasImage()
-                ? `<p class="mt-1.5 text-xs text-ink/50">Optional — uploaded to the <span class="font-mono text-[11px]">class-images</span> bucket.</p>`
-                : `<p class="mt-1.5 text-xs text-ink/50">No <span class="font-mono text-[11px]">class_sessions.image_url</span> column, so there is nowhere to store the upload yet.</p>`
+                ? `<p class="mt-1.5 text-xs text-muted">Optional — uploaded to the <span class="font-mono text-[11px]">class-images</span> bucket.</p>`
+                : `<p class="mt-1.5 text-xs text-muted">No <span class="font-mono text-[11px]">class_sessions.image_url</span> column, so there is nowhere to store the upload yet.</p>`
             }
             ${
               s.image_url
@@ -796,13 +794,13 @@
 
           ${
             isEdit
-              ? `<label class="flex items-start gap-3 rounded-2xl border border-ink/10 bg-white px-4 py-3">
+              ? `<label class="flex items-start gap-3 rounded-2xl border border-ink/[0.07] bg-sand px-4 py-3">
                    <input type="checkbox" id="f-cancelled" class="mt-0.5 h-4 w-4 accent-[#50212B]" ${
                      s.is_cancelled ? 'checked' : ''
                    } />
                    <span>
                      <span class="block text-sm font-medium text-ink">Cancelled</span>
-                     <span class="block text-xs text-ink/50">Hides it from members. Bookings are not refunded automatically.</span>
+                     <span class="block text-xs text-muted">Hides it from members. Bookings are not refunded automatically.</span>
                    </span>
                  </label>`
               : ''

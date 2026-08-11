@@ -14,7 +14,7 @@
 
     <div class="mt-5 grid gap-3 sm:grid-cols-[1fr,auto,auto]">
       <div class="relative">
-        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/35" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L17 17"/></svg>
+        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted/60" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5L17 17"/></svg>
         <input id="search" class="field pl-10" type="search" placeholder="Search member or class…" />
       </div>
       <select id="status" class="field sm:w-44"><option value="all">All statuses</option></select>
@@ -25,7 +25,7 @@
       </select>
     </div>
 
-    <p id="summary" class="mt-4 text-sm text-ink/50"></p>
+    <p id="summary" class="mt-4 text-sm text-muted"></p>
     <div id="list" class="mt-2">${Util.skeleton(6)}</div>`;
 
   Util.$('#search').addEventListener('input', (e) => {
@@ -77,30 +77,30 @@
   }
 
   function desktopRow(b) {
-    return `<tr class="border-t border-ink/[0.07]">
-      <td class="py-3.5 pr-4">
+    return `<tr>
+      <td>
         <div class="flex items-center gap-3">
           ${avatar(b)}
           <span class="font-medium text-ink">${Util.escapeHtml(b.users?.full_name || 'Member')}</span>
         </div>
       </td>
-      <td class="py-3.5 pr-4 text-ink/70">${Util.escapeHtml(
+      <td class="text-muted">${Util.escapeHtml(
         b.class_sessions?.classes?.name || '—'
       )}</td>
-      <td class="py-3.5 pr-4 text-ink/70">
+      <td class="text-muted">
         ${Util.fmtDate(b.class_sessions?.starts_at)}
-        <span class="block text-xs text-ink/45">${Util.fmtTime(b.class_sessions?.starts_at)}</span>
+        <span class="block text-xs text-muted/75">${Util.fmtTime(b.class_sessions?.starts_at)}</span>
       </td>
-      <td class="py-3.5 pr-4">${Util.statusBadge(b.status)}</td>
-      <td class="py-3.5 pr-4 text-right tabular-nums text-ink/70">${
+      <td>${Util.statusBadge(b.status)}</td>
+      <td class="text-right tabular-nums text-ink">${
         b.credits_used == null ? '—' : b.credits_used
       }</td>
-      <td class="py-3.5 text-right text-xs text-ink/45">${Util.fmtShortDate(b.booked_at)}</td>
+      <td class="text-right text-xs text-muted/75">${Util.fmtShortDate(b.booked_at)}</td>
     </tr>`;
   }
 
   function mobileCard(b) {
-    return `<article class="mb-3 rounded-2xl border border-ink/10 bg-cream px-4 py-4">
+    return `<article class="mb-3 card px-4 py-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
           ${avatar(b)}
@@ -108,14 +108,14 @@
             <p class="truncate font-medium text-ink">${Util.escapeHtml(
               b.users?.full_name || 'Member'
             )}</p>
-            <p class="truncate text-sm text-ink/55">${Util.escapeHtml(
+            <p class="truncate text-sm text-muted">${Util.escapeHtml(
               b.class_sessions?.classes?.name || '—'
             )}</p>
           </div>
         </div>
         ${Util.statusBadge(b.status)}
       </div>
-      <div class="mt-3 flex items-center justify-between border-t border-ink/[0.07] pt-3 text-xs text-ink/55">
+      <div class="mt-3 flex items-center justify-between border-t border-ink/[0.07] pt-3 text-xs text-muted">
         <span>${Util.fmtDate(b.class_sessions?.starts_at)} · ${Util.fmtTime(
       b.class_sessions?.starts_at
     )}</span>
@@ -149,16 +149,16 @@
     Util.setHtml(
       '#list',
       `<div class="sm:hidden">${rows.map(mobileCard).join('')}</div>
-       <div class="hidden overflow-hidden rounded-2xl border border-ink/10 bg-cream sm:block">
-         <table class="w-full text-sm">
+       <div class="card card-pad hidden sm:block">
+         <table class="data-table">
            <thead>
-             <tr class="text-left text-xs uppercase tracking-wide text-ink/45">
-               <th class="px-5 pb-2 pt-4 font-medium">Member</th>
-               <th class="pb-2 pt-4 pr-4 font-medium">Class</th>
-               <th class="pb-2 pt-4 pr-4 font-medium">Session</th>
-               <th class="pb-2 pt-4 pr-4 font-medium">Status</th>
-               <th class="pb-2 pt-4 pr-4 text-right font-medium">Credits</th>
-               <th class="pb-2 pt-4 pr-5 text-right font-medium">Booked</th>
+             <tr class="text-left text-xs uppercase tracking-wide text-muted/75">
+               <th>Member</th>
+               <th>Class</th>
+               <th>Session</th>
+               <th>Status</th>
+               <th class="text-right">Credits</th>
+               <th class="text-right">Booked</th>
              </tr>
            </thead>
            <tbody class="[&>tr>td:first-child]:pl-5 [&>tr>td:last-child]:pr-5">

@@ -35,7 +35,7 @@
         </svg>
       </div>
       <h1 class="mt-5 font-display text-3xl font-semibold tracking-tight">Set up your studio</h1>
-      <p class="mt-2 text-sm text-ink/55">A few details and you're ready to take bookings.</p>
+      <p class="mt-2 text-sm text-muted">A few details and you're ready to take bookings.</p>
     </div>
 
     <div class="mx-auto mt-7 flex max-w-xs items-center gap-3">
@@ -43,10 +43,10 @@
         <span data-bar="1" class="h-1.5 flex-1 rounded-full bg-burgundy transition"></span>
         <span data-bar="2" class="h-1.5 flex-1 rounded-full bg-ink/10 transition"></span>
       </div>
-      <p id="step-label" class="shrink-0 text-xs font-medium text-ink/45">Step 1 of 2</p>
+      <p id="step-label" class="shrink-0 text-xs font-medium text-muted/75">Step 1 of 2</p>
     </div>
 
-    <form id="setup-form" class="mt-5 rounded-3xl border border-ink/10 bg-cream px-6 py-7 shadow-sm" novalidate>
+    <form id="setup-form" class="mt-5 card px-6 py-7 shadow-sm" novalidate>
       <section data-step="1" class="space-y-4">
         <div>
           <label class="label" for="f-name">Studio name</label>
@@ -57,7 +57,7 @@
           <label class="label" for="f-description">Description</label>
           <textarea class="field" id="f-description" name="description" rows="3" maxlength="600"
                     placeholder="What makes your studio worth the trip?"></textarea>
-          <p class="mt-1.5 text-xs text-ink/45">Optional — members see this on your studio page.</p>
+          <p class="mt-1.5 text-xs text-muted/75">Optional — members see this on your studio page.</p>
         </div>
         <div>
           <label class="label" for="f-neighborhood">Neighborhood</label>
@@ -73,14 +73,14 @@
           <label class="label" for="f-phone">Phone number</label>
           <input class="field" id="f-phone" name="phone" type="tel" maxlength="40"
                  autocomplete="tel" placeholder="+33 1 42 00 00 00" />
-          <p class="mt-1.5 text-xs text-ink/45">Optional — how members reach you about a booking.</p>
+          <p class="mt-1.5 text-xs text-muted/75">Optional — how members reach you about a booking.</p>
         </div>
       </section>
 
       <section data-step="2" class="hidden space-y-6">
         <div>
           <p class="label">Disciplines offered</p>
-          <p class="-mt-1 mb-3 text-xs text-ink/45">Pick every discipline you teach. At least one.</p>
+          <p class="-mt-1 mb-3 text-xs text-muted/75">Pick every discipline you teach. At least one.</p>
           <div class="flex flex-wrap gap-2">
             ${DISCIPLINES.map(
               (d) => `<label class="cursor-pointer">
@@ -99,21 +99,21 @@
           <div id="cover-drop">
             <label for="f-cover" id="cover-zone"
                    class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink/15 bg-white px-6 py-9 text-center transition hover:border-burgundy/40">
-              <svg class="h-7 w-7 text-ink/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="h-7 w-7 text-muted/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M4 17l4.5-4.5 3.5 3.5 3-2.5L20 18" />
               </svg>
               <span class="mt-3 text-sm font-medium text-ink">Add a cover image</span>
-              <span class="mt-1 text-xs text-ink/45">Drag one in, or tap to choose · JPG or PNG, up to 5 MB</span>
+              <span class="mt-1 text-xs text-muted/75">Drag one in, or tap to choose · JPG or PNG, up to 5 MB</span>
             </label>
           </div>
-          <div id="cover-chosen" class="hidden overflow-hidden rounded-2xl border border-ink/10 bg-white">
+          <div id="cover-chosen" class="hidden overflow-hidden rounded-2xl border border-ink/[0.07] bg-sand">
             <img id="cover-img" alt="Cover preview" class="h-44 w-full object-cover" />
             <div class="flex items-center justify-between gap-3 px-4 py-3">
-              <p id="cover-meta" class="min-w-0 truncate text-xs text-ink/55"></p>
-              <button type="button" id="cover-remove" class="shrink-0 text-xs font-medium text-ink/55 underline underline-offset-2 transition hover:text-ink">Remove</button>
+              <p id="cover-meta" class="min-w-0 truncate text-xs text-muted"></p>
+              <button type="button" id="cover-remove" class="shrink-0 text-xs font-medium text-muted underline underline-offset-2 transition hover:text-ink">Remove</button>
             </div>
           </div>
-          <p class="mt-1.5 text-xs text-ink/45">Optional — you can add one later.</p>
+          <p class="mt-1.5 text-xs text-muted/75">Optional — you can add one later.</p>
         </div>
       </section>
 
@@ -125,7 +125,7 @@
       </div>
     </form>
 
-    <p class="mt-6 text-center text-xs text-ink/40">
+    <p class="mt-6 text-center text-xs text-muted/70">
       Signed in as ${Util.escapeHtml(user.email || 'your account')} ·
       <button id="signout" class="font-medium underline underline-offset-2 transition hover:text-ink/70">Sign out</button>
     </p>`;

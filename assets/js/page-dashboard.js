@@ -11,19 +11,36 @@
       title: greeting(),
       subtitle: `Here's how ${studio.name} is doing this week.`,
     })}
-    <div id="stats" class="mt-6 grid gap-4 sm:grid-cols-3">${statSkeletons()}</div>
-    <div class="mt-8 grid gap-6 lg:grid-cols-5">
-      <section class="lg:col-span-3">
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="font-display text-lg font-semibold">Upcoming classes</h2>
-          <a href="sessions.html" class="text-sm font-medium text-burgundy hover:underline">All sessions</a>
+    <div id="stats" class="mt-7 grid gap-4 sm:grid-cols-3">${statSkeletons()}</div>
+
+    <div class="mt-5 grid gap-5 lg:grid-cols-5">
+      <section class="card card-pad lg:col-span-3">
+        <div class="card-head">
+          <div>
+            <p class="card-title">Upcoming classes</p>
+            <p class="card-sub">The next sessions members can book.</p>
+          </div>
+          <div class="flex gap-2">
+            <a href="calendar.html" class="icon-btn" aria-label="Open the calendar">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/></svg>
+            </a>
+            <a href="sessions.html" class="icon-btn is-dark" aria-label="All sessions">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </a>
+          </div>
         </div>
         <div id="upcoming">${Util.skeleton(4)}</div>
       </section>
-      <section class="lg:col-span-2">
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="font-display text-lg font-semibold">Latest bookings</h2>
-          <a href="bookings.html" class="text-sm font-medium text-burgundy hover:underline">All bookings</a>
+
+      <section class="card card-pad lg:col-span-2">
+        <div class="card-head">
+          <div>
+            <p class="card-title">Latest bookings</p>
+            <p class="card-sub">Who signed up most recently.</p>
+          </div>
+          <a href="bookings.html" class="icon-btn is-dark" aria-label="All bookings">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
         </div>
         <div id="recent">${Util.skeleton(4)}</div>
       </section>
@@ -36,18 +53,18 @@
 
   function statSkeletons() {
     return Array.from({ length: 3 })
-      .map(() => `<div class="h-28 animate-pulse rounded-2xl border border-ink/5 bg-white/70"></div>`)
+      .map(() => `<div class="h-32 animate-pulse rounded-[1.75rem] bg-white/80"></div>`)
       .join('');
   }
 
   function statCard({ label, value, hint, icon }) {
-    return `<div class="rounded-2xl border border-ink/10 bg-cream px-5 py-5">
-      <div class="flex items-start justify-between">
-        <p class="text-sm font-medium text-ink/55">${Util.escapeHtml(label)}</p>
-        <span class="text-burgundy/70">${icon}</span>
+    return `<div class="card px-6 py-6">
+      <div class="flex items-start justify-between gap-3">
+        <p class="text-sm font-medium text-muted">${Util.escapeHtml(label)}</p>
+        <span class="flex h-9 w-9 items-center justify-center rounded-2xl bg-sand text-burgundy">${icon}</span>
       </div>
-      <p class="mt-2 font-display text-3xl font-semibold tracking-tight text-ink">${value}</p>
-      <p class="mt-1 text-xs text-ink/45">${Util.escapeHtml(hint)}</p>
+      <p class="mt-4 font-display text-[2.25rem] font-semibold leading-none tracking-tight text-ink">${value}</p>
+      <p class="mt-2 text-xs text-muted/75">${Util.escapeHtml(hint)}</p>
     </div>`;
   }
 
@@ -116,17 +133,17 @@
             const booked = counts[s.id] || 0;
             const free = Math.max(0, cap - booked);
             const pct = cap ? Math.min(100, Math.round((booked / cap) * 100)) : 0;
-            return `<div class="mb-3 rounded-2xl border border-ink/10 bg-cream px-5 py-4">
+            return `<div class="border-t border-ink/[0.06] py-4 first:border-t-0 first:pt-0 last:pb-0">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="truncate font-medium text-ink">${Util.escapeHtml(
                     s.classes?.name || 'Class'
                   )}</p>
-                  <p class="mt-0.5 text-sm text-ink/55">${Util.fmtDate(
+                  <p class="mt-0.5 text-sm text-muted">${Util.fmtDate(
                     s.starts_at
                   )} · ${Util.fmtTime(s.starts_at)}</p>
                 </div>
-                <span class="shrink-0 rounded-full bg-sand px-2.5 py-1 text-xs text-ink/55">${Util.escapeHtml(
+                <span class="shrink-0 rounded-full bg-sand px-2.5 py-1 text-xs text-muted">${Util.escapeHtml(
                   Util.relative(s.starts_at)
                 )}</span>
               </div>
@@ -134,7 +151,7 @@
                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-sand">
                   <div class="h-full rounded-full bg-burgundy" style="width:${pct}%"></div>
                 </div>
-                <p class="shrink-0 text-xs text-ink/55"><span class="font-medium text-ink">${booked}</span>/${cap} booked · ${free} free</p>
+                <p class="shrink-0 text-xs text-muted"><span class="font-medium text-ink">${booked}</span>/${cap} booked · ${free} free</p>
               </div>
             </div>`;
           })
@@ -150,13 +167,13 @@
         '#recent',
         recentBookings
           .map(
-            (b) => `<div class="mb-3 rounded-2xl border border-ink/10 bg-cream px-5 py-4">
+            (b) => `<div class="border-t border-ink/[0.06] py-4 first:border-t-0 first:pt-0 last:pb-0">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                   <p class="truncate font-medium text-ink">${Util.escapeHtml(
                     b.users?.full_name || 'Member'
                   )}</p>
-                  <p class="mt-0.5 truncate text-sm text-ink/55">${Util.escapeHtml(
+                  <p class="mt-0.5 truncate text-sm text-muted">${Util.escapeHtml(
                     b.class_sessions?.classes?.name || 'Class'
                   )} · ${Util.fmtShortDate(b.class_sessions?.starts_at)}</p>
                 </div>

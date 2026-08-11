@@ -13,21 +13,21 @@
       subtitle: 'Credits collected from bookings at your studio.',
     })}
 
-    <div class="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-cream px-3 py-2 sm:w-max sm:gap-6">
-      <button id="prev" class="rounded-full p-2 text-ink/55 transition hover:bg-ink/5 hover:text-ink" aria-label="Previous month">
+    <div class="mt-6 flex items-center justify-between gap-3 rounded-full bg-white px-2 py-2 shadow-[var(--shadow-card)] sm:w-max sm:gap-6">
+      <button id="prev" class="icon-btn h-9 w-9 border-transparent bg-sand" aria-label="Previous month">
         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg>
       </button>
       <p id="month" class="min-w-[9rem] text-center font-medium text-ink"></p>
-      <button id="next" class="rounded-full p-2 text-ink/55 transition hover:bg-ink/5 hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Next month">
+      <button id="next" class="icon-btn h-9 w-9 border-transparent bg-sand" aria-label="Next month">
         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4l6 6-6 6"/></svg>
       </button>
     </div>
 
     <div id="stats" class="mt-5 grid gap-4 sm:grid-cols-3"></div>
 
-    <section class="mt-8">
-      <h2 class="font-display text-lg font-semibold">Per-class breakdown</h2>
-      <div id="breakdown" class="mt-3">${Util.skeleton(4)}</div>
+    <section class="mt-5">
+      <h2 class="mb-3 font-display text-lg font-semibold">Per-class breakdown</h2>
+      <div id="breakdown">${Util.skeleton(4)}</div>
     </section>`;
 
   Util.$('#prev').addEventListener('click', () => {
@@ -45,14 +45,12 @@
   }
 
   function statCard({ label, value, hint, accent }) {
-    return `<div class="rounded-2xl border ${
-      accent ? 'border-burgundy/20 bg-burgundy text-cream' : 'border-ink/10 bg-cream'
-    } px-5 py-5">
-      <p class="text-sm font-medium ${accent ? 'text-cream/70' : 'text-ink/55'}">${Util.escapeHtml(
+    return `<div class="card px-6 py-6 ${accent ? '!bg-burgundy text-white' : ''}">
+      <p class="text-sm font-medium ${accent ? 'text-white/70' : 'text-muted'}">${Util.escapeHtml(
       label
     )}</p>
-      <p class="mt-2 font-display text-3xl font-semibold tracking-tight">${value}</p>
-      <p class="mt-1 text-xs ${accent ? 'text-cream/60' : 'text-ink/45'}">${hint}</p>
+      <p class="mt-3 font-display text-[2.25rem] font-semibold leading-none tracking-tight">${value}</p>
+      <p class="mt-2 text-xs ${accent ? 'text-white/60' : 'text-muted/75'}">${hint}</p>
     </div>`;
   }
 
@@ -72,7 +70,7 @@
     Util.setHtml(
       '#stats',
       Array.from({ length: 3 })
-        .map(() => `<div class="h-28 animate-pulse rounded-2xl border border-ink/5 bg-white/70"></div>`)
+        .map(() => `<div class="h-32 animate-pulse rounded-[1.75rem] bg-white/80"></div>`)
         .join('')
     );
     Util.setHtml('#breakdown', Util.skeleton(4));
@@ -142,17 +140,15 @@
       const max = Math.max(...rows.map((r) => r.credits), 1);
       Util.setHtml(
         '#breakdown',
-        `<div class="overflow-hidden rounded-2xl border border-ink/10 bg-cream">
+        `<div class="card card-pad">
           ${rows
             .map(
-              (r, i) => `<div class="${
-                i ? 'border-t border-ink/[0.07]' : ''
-              } px-5 py-4">
+              (r, i) => `<div class="${i ? 'border-t border-ink/[0.06]' : ''} py-4 first:pt-0 last:pb-0">
                 <div class="flex items-baseline justify-between gap-4">
                   <p class="truncate font-medium text-ink">${Util.escapeHtml(r.name)}</p>
                   <p class="shrink-0 tabular-nums">
                     <span class="font-display text-lg font-semibold text-ink">${r.credits}</span>
-                    <span class="text-xs text-ink/45"> credits</span>
+                    <span class="text-xs text-muted/75"> credits</span>
                   </p>
                 </div>
                 <div class="mt-2 flex items-center gap-3">
@@ -161,7 +157,7 @@
                       (r.credits / max) * 100
                     )}%"></div>
                   </div>
-                  <span class="shrink-0 text-xs text-ink/50">${r.count} booking${
+                  <span class="shrink-0 text-xs text-muted">${r.count} booking${
                 r.count === 1 ? '' : 's'
               }</span>
                 </div>
@@ -169,7 +165,7 @@
             )
             .join('')}
         </div>
-        <p class="mt-3 text-xs text-ink/40">Counted by booking date, excluding cancelled bookings.</p>`
+        <p class="mt-3 text-xs text-muted/70">Counted by booking date, excluding cancelled bookings.</p>`
       );
     } catch (err) {
       Util.setHtml('#stats', Util.errorState(err.message));

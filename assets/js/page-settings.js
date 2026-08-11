@@ -37,7 +37,7 @@
 
     Util.setHtml(
       '#panel',
-      `<form id="settings-form" class="space-y-5 rounded-3xl border border-ink/10 bg-cream px-5 py-6 sm:px-6" novalidate>
+      `<form id="settings-form" class="space-y-5 card px-5 py-6 sm:px-6" novalidate>
         <div>
           <label class="label" for="f-name">Studio name</label>
           <input class="field" id="f-name" name="name" required maxlength="120"
@@ -90,23 +90,23 @@
         <div>
           <p class="label">Cover image</p>
           <input id="f-cover" name="cover" type="file" accept="image/*" class="sr-only" />
-          <div id="cover-current" class="${current.cover_image_url ? '' : 'hidden'} overflow-hidden rounded-2xl border border-ink/10 bg-white">
+          <div id="cover-current" class="${current.cover_image_url ? '' : 'hidden'} overflow-hidden rounded-2xl border border-ink/[0.07] bg-sand">
             <img id="cover-img" alt="Cover" class="h-44 w-full object-cover"
                  src="${Util.escapeHtml(current.cover_image_url || '')}" />
             <div class="flex items-center justify-between gap-3 px-4 py-3">
-              <p id="cover-meta" class="min-w-0 truncate text-xs text-ink/55">Image actuelle</p>
+              <p id="cover-meta" class="min-w-0 truncate text-xs text-muted">Image actuelle</p>
               <label for="f-cover" class="shrink-0 cursor-pointer text-xs font-medium text-burgundy hover:underline">Remplacer</label>
             </div>
           </div>
           <label for="f-cover" id="cover-empty"
                  class="${current.cover_image_url ? 'hidden' : 'flex'} cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink/15 bg-white px-6 py-9 text-center transition hover:border-burgundy/40">
-            <svg class="h-7 w-7 text-ink/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="h-7 w-7 text-muted/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M4 17l4.5-4.5 3.5 3.5 3-2.5L20 18" />
             </svg>
             <span class="mt-3 text-sm font-medium text-ink">Ajouter une image</span>
-            <span class="mt-1 text-xs text-ink/45">JPG ou PNG, jusqu'à 5 Mo</span>
+            <span class="mt-1 text-xs text-muted/75">JPG ou PNG, jusqu'à 5 Mo</span>
           </label>
-          <p class="mt-1.5 text-xs text-ink/45">Envoyée dans le bucket <span class="font-mono text-[11px]">studio-images</span>.</p>
+          <p class="mt-1.5 text-xs text-muted/75">Envoyée dans le bucket <span class="font-mono text-[11px]">studio-images</span>.</p>
         </div>
 
         <p id="form-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>

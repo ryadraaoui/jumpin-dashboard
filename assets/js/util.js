@@ -109,17 +109,17 @@ window.Util = (function () {
   function statusBadge(status) {
     const key = String(status || 'unknown').toLowerCase();
     const styles = {
-      confirmed: 'bg-emerald-100 text-emerald-800',
-      booked: 'bg-emerald-100 text-emerald-800',
-      completed: 'bg-burgundy/10 text-burgundy',
-      attended: 'bg-burgundy/10 text-burgundy',
-      pending: 'bg-amber-100 text-amber-800',
-      cancelled: 'bg-rose-100 text-rose-700',
-      'no_show': 'bg-stone-200 text-stone-600',
+      confirmed: 'bg-emerald-50 text-emerald-700',
+      booked: 'bg-emerald-50 text-emerald-700',
+      completed: 'bg-cream text-burgundy',
+      attended: 'bg-cream text-burgundy',
+      pending: 'bg-amber-50 text-amber-700',
+      cancelled: 'bg-rose-50 text-rose-700',
+      'no_show': 'bg-sand text-muted',
     };
-    const cls = styles[key] || 'bg-stone-200 text-stone-700';
+    const cls = styles[key] || 'bg-sand text-muted';
     const label = key.replace(/_/g, ' ');
-    return `<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${cls}">${escapeHtml(
+    return `<span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium capitalize ${cls}">${escapeHtml(
       label
     )}</span>`;
   }
@@ -138,22 +138,22 @@ window.Util = (function () {
   /** Skeleton rows while a table loads. */
   function skeleton(rows = 3) {
     return Array.from({ length: rows })
-      .map(
-        () =>
-          `<div class="animate-pulse rounded-2xl bg-white/70 border border-ink/5 h-16 mb-3"></div>`
-      )
+      .map(() => `<div class="mb-3 h-16 animate-pulse rounded-2xl bg-white/80"></div>`)
       .join('');
   }
 
   function emptyState(title, hint) {
-    return `<div class="rounded-2xl border border-dashed border-ink/15 bg-cream/50 px-6 py-12 text-center">
+    return `<div class="card px-6 py-14 text-center">
+      <div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-sand text-muted">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </div>
       <p class="font-medium text-ink">${escapeHtml(title)}</p>
-      ${hint ? `<p class="mt-1 text-sm text-ink/55">${escapeHtml(hint)}</p>` : ''}
+      ${hint ? `<p class="mx-auto mt-1 max-w-sm text-sm text-muted">${escapeHtml(hint)}</p>` : ''}
     </div>`;
   }
 
   function errorState(message) {
-    return `<div class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800">
+    return `<div class="rounded-3xl bg-rose-50 px-6 py-5 text-sm text-rose-800">
       <p class="font-medium">Couldn't load this data</p>
       <p class="mt-1 text-rose-700/80">${escapeHtml(message)}</p>
     </div>`;
@@ -197,18 +197,18 @@ window.Util = (function () {
       'fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-ink/40 backdrop-blur-sm px-0 sm:px-4 modal-fade';
     const width = size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-lg';
     host.innerHTML = `
-      <div class="w-full ${width} max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-sand shadow-2xl shadow-ink/20 modal-rise">
-        <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-ink/10 bg-sand px-6 py-5">
+      <div class="modal-rise max-h-[92vh] w-full ${width} overflow-y-auto rounded-t-3xl bg-white shadow-2xl shadow-ink/25 sm:rounded-[1.75rem]">
+        <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-ink/[0.07] bg-white px-6 py-5">
           <div>
             <h2 class="text-lg font-semibold text-ink">${escapeHtml(title || '')}</h2>
-            ${subtitle ? `<p class="mt-0.5 text-sm text-ink/55">${escapeHtml(subtitle)}</p>` : ''}
+            ${subtitle ? `<p class="mt-0.5 text-sm text-muted">${escapeHtml(subtitle)}</p>` : ''}
           </div>
-          <button type="button" data-modal-close class="-mr-2 -mt-1 rounded-full p-2 text-ink/45 transition hover:bg-ink/5 hover:text-ink" aria-label="Close">
-            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
+          <button type="button" data-modal-close class="icon-btn -mr-1 -mt-1 h-9 w-9 border-transparent bg-sand" aria-label="Close">
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
           </button>
         </div>
         <div data-modal-body class="px-6 py-5">${body || ''}</div>
-        ${footer ? `<div class="sticky bottom-0 border-t border-ink/10 bg-sand px-6 py-4">${footer}</div>` : ''}
+        ${footer ? `<div class="sticky bottom-0 border-t border-ink/[0.07] bg-white px-6 py-4">${footer}</div>` : ''}
       </div>`;
 
     function close() {
