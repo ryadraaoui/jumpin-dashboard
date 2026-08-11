@@ -163,6 +163,24 @@ window.Data = (function () {
     return data;
   }
 
+  /** Inserts several sessions in one request — used by the calendar's
+      recurrence option so a series costs one round trip, and either all rows
+      land or none do. */
+  async function createSessions(payloads) {
+    if (!payloads.length) return [];
+    await requireUserId('class_sessions bulk insert');
+    console.log('class_sessions BULK INSERT:', payloads.length, 'rows, first:', JSON.stringify(payloads[0]));
+    const { data, error } = await db
+      .from('class_sessions')
+      .insert(payloads)
+      .select(sessionSelect());
+    if (error) {
+      console.log('class_sessions bulk insert error:', error);
+      throw error;
+    }
+    return data || [];
+  }
+
   /** Removes a session outright. Bookings attached to it may block this with a
       foreign-key error — the caller surfaces that. */
   async function deleteSession(id) {
@@ -232,7 +250,7 @@ window.Data = (function () {
   return {
     createStudio, uploadStudioCover,
     listClasses, createClass, updateClass,
-    listSessions, createSession, updateSession, deleteSession,
+    listSessions, createSession, createSessions, updateSession, deleteSession,
     detectSessionColumns, uploadClassImage,
     listBookings, bookingsForSessions, countBySession,
   };

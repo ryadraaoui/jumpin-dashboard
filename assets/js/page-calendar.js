@@ -24,6 +24,18 @@
   const DAY_MS = 86400000;
   const DEFAULT_HOUR = 9;
 
+  // Recurrence — Monday first, mapped to JS getDay() numbers.
+  const RECURRENCE_DAYS = [
+    { label: 'Lun', day: 1 },
+    { label: 'Mar', day: 2 },
+    { label: 'Mer', day: 3 },
+    { label: 'Jeu', day: 4 },
+    { label: 'Ven', day: 5 },
+    { label: 'Sam', day: 6 },
+    { label: 'Dim', day: 0 },
+  ];
+  const MAX_OCCURRENCES = 200;
+
   const view = Util.$('#view');
 
   /* ---------- state ---------- */
@@ -81,6 +93,42 @@
   }
   function timeInputValue(d) {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  /** "12 août 2026" — the recurrence UI is French. */
+  function frDate(value) {
+    return new Date(value).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
+  /**
+   * Every occurrence between `start` and `until` (both inclusive), each keeping
+   * the start's time of day. `days` holds getDay() numbers for custom mode.
+   * Stops one past MAX_OCCURRENCES so the caller can detect an overlong range.
+   */
+  function occurrenceDates(start, until, mode, days) {
+    if (mode === 'once') return [start];
+    const out = [];
+    const last = startOfDay(until);
+    let day = startOfDay(start);
+
+    while (day <= last && out.length <= MAX_OCCURRENCES) {
+      const dow = day.getDay();
+      const take =
+        mode === 'daily' ||
+        (mode === 'weekly' && dow === start.getDay()) ||
+        (mode === 'custom' && days.includes(dow));
+      if (take) {
+        const occurrence = new Date(day);
+        occurrence.setHours(start.getHours(), start.getMinutes(), 0, 0);
+        out.push(occurrence);
+      }
+      day = addDays(day, 1);
+    }
+    return out;
   }
 
   /** The span the current view covers. */
@@ -670,6 +718,39 @@
             </div>
           </div>
 
+          ${
+            isEdit
+              ? ''
+              : `<div>
+                  <label class="label" for="f-recurrence">Récurrence</label>
+                  <select class="field" id="f-recurrence" name="recurrence">
+                    <option value="once" selected>Une seule fois</option>
+                    <option value="weekly">Chaque semaine</option>
+                    <option value="daily">Chaque jour</option>
+                    <option value="custom">Jours personnalisés</option>
+                  </select>
+                </div>
+
+                <div id="recurrence-panel" class="hidden space-y-4 rounded-2xl border border-ink/10 bg-white px-4 py-4">
+                  <div id="recurrence-days" class="hidden">
+                    <p class="label">Jours</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${RECURRENCE_DAYS.map(
+                        (d) => `<label class="cursor-pointer">
+                          <input type="checkbox" class="peer sr-only" name="rec-day" value="${d.day}" />
+                          <span class="inline-flex w-12 items-center justify-center rounded-full border border-ink/15 bg-white py-1.5 text-xs text-ink/70 transition hover:border-ink/30 peer-checked:border-burgundy peer-checked:bg-burgundy peer-checked:font-medium peer-checked:text-cream peer-focus-visible:ring-2 peer-focus-visible:ring-burgundy/30">${d.label}</span>
+                        </label>`
+                      ).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <label class="label" for="f-until">End date</label>
+                    <input class="field" id="f-until" name="until" type="date" />
+                  </div>
+                  <p id="recurrence-summary" class="text-xs text-ink/60"></p>
+                </div>`
+          }
+
           <div class="rounded-2xl border border-ink/10 bg-white px-4 py-4">
             <div class="grid grid-cols-3 gap-3">
               <div>
@@ -753,6 +834,125 @@
         const creditsEl = root.querySelector('#f-credits');
 
         const currentClass = () => classes.find((c) => c.id === classEl.value) || {};
+
+        /* ---- recurrence (create only) ---- */
+
+        const dateEl = root.querySelector('#f-date');
+        const timeEl = root.querySelector('#f-time');
+        const recurrenceEl = root.querySelector('#f-recurrence');
+        const panelEl = root.querySelector('#recurrence-panel');
+        const daysEl = root.querySelector('#recurrence-days');
+        const untilEl = root.querySelector('#f-until');
+        const summaryEl = root.querySelector('#recurrence-summary');
+
+        const recurrenceMode = () => (recurrenceEl ? recurrenceEl.value : 'once');
+        const selectedDays = () =>
+          Util.$$('input[name="rec-day"]:checked', root).map((box) => Number(box.value));
+
+        function startDate() {
+          const value = new Date(`${dateEl.value}T${timeEl.value || '00:00'}`);
+          return isNaN(value.getTime()) ? null : value;
+        }
+
+        function plannedDates() {
+          const start = startDate();
+          const mode = recurrenceMode();
+          if (!start) return [];
+          if (mode === 'once') return [start];
+          if (!untilEl.value) return [];
+          const until = new Date(`${untilEl.value}T00:00`);
+          if (isNaN(until.getTime())) return [];
+          return occurrenceDates(start, until, mode, selectedDays());
+        }
+
+        function summaryText(dates) {
+          return `Cela créera ${dates.length} session${
+            dates.length === 1 ? '' : 's'
+          } entre le ${frDate(dates[0])} et le ${frDate(dates[dates.length - 1])}.`;
+        }
+
+        function updateSummary() {
+          if (!recurrenceEl || recurrenceMode() === 'once') return;
+          if (!untilEl.value) {
+            summaryEl.textContent = 'Choisissez une date de fin.';
+            return;
+          }
+          if (recurrenceMode() === 'custom' && !selectedDays().length) {
+            summaryEl.textContent = 'Sélectionnez au moins un jour.';
+            return;
+          }
+          const dates = plannedDates();
+          if (!dates.length) {
+            summaryEl.textContent = 'Aucune séance dans cette période.';
+            return;
+          }
+          summaryEl.textContent =
+            dates.length > MAX_OCCURRENCES
+              ? `Trop de séances (${MAX_OCCURRENCES}+). Raccourcissez la période — ${MAX_OCCURRENCES} maximum.`
+              : summaryText(dates);
+        }
+
+        function syncRecurrence() {
+          if (!recurrenceEl) return;
+          const mode = recurrenceMode();
+          panelEl.classList.toggle('hidden', mode === 'once');
+          daysEl.classList.toggle('hidden', mode !== 'custom');
+
+          // Sensible starting point: four weeks out, and the start day preselected.
+          if (mode !== 'once' && !untilEl.value && dateEl.value) {
+            untilEl.value = dateInputValue(addDays(new Date(`${dateEl.value}T00:00`), 28));
+          }
+          if (mode === 'custom' && !selectedDays().length) {
+            const start = startDate();
+            const box = start && root.querySelector(`input[name="rec-day"][value="${start.getDay()}"]`);
+            if (box) box.checked = true;
+          }
+          untilEl.min = dateEl.value || '';
+          updateSummary();
+        }
+
+        if (recurrenceEl) {
+          recurrenceEl.addEventListener('change', syncRecurrence);
+          untilEl.addEventListener('change', updateSummary);
+          [dateEl, timeEl].forEach((el) => el.addEventListener('change', syncRecurrence));
+          Util.$$('input[name="rec-day"]', root).forEach((box) =>
+            box.addEventListener('change', updateSummary)
+          );
+        }
+
+        /** French confirmation before a series is written. */
+        function confirmRecurrence(dates) {
+          return new Promise((resolve) => {
+            let settled = false;
+            const done = (value) => {
+              if (settled) return;
+              settled = true;
+              resolve(value);
+            };
+            const handle = Util.openModal({
+              title: 'Sessions récurrentes',
+              body: `<p class="text-sm leading-relaxed text-ink/70">${Util.escapeHtml(
+                `${summaryText(dates)} Confirmer?`
+              )}</p>`,
+              footer: `<div class="flex justify-end gap-2">
+                  <button type="button" data-modal-close class="btn-ghost">Annuler</button>
+                  <button type="button" data-confirm class="btn-primary">Confirmer</button>
+                </div>`,
+              onMount: ({ root: dialog, close }) => {
+                dialog.querySelector('[data-confirm]').addEventListener('click', () => {
+                  done(true);
+                  close();
+                });
+                dialog.addEventListener('click', (e) => {
+                  if (e.target === dialog || e.target.closest('[data-modal-close]')) done(false);
+                });
+              },
+            });
+            handle.root.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape') done(false);
+            });
+          });
+        }
 
         /** The Spots input as an integer for class_sessions.available_slots.
             A blank or unparseable box falls back to this session's own value,
@@ -864,6 +1064,32 @@
           const starts = new Date(`${date}T${time}`);
           if (isNaN(starts.getTime())) return fail({ message: 'That date and time is not valid.' });
 
+          // Recurrence: resolve every occurrence and confirm before writing.
+          const mode = recurrenceMode();
+          let occurrences = [starts];
+          if (mode !== 'once') {
+            if (!untilEl.value) return fail({ message: 'Choisissez une date de fin pour la récurrence.' });
+            const until = new Date(`${untilEl.value}T00:00`);
+            if (isNaN(until.getTime())) return fail({ message: 'Date de fin invalide.' });
+            if (startOfDay(until) < startOfDay(starts)) {
+              return fail({ message: 'La date de fin doit être après la date de début.' });
+            }
+            if (mode === 'custom' && !selectedDays().length) {
+              return fail({ message: 'Sélectionnez au moins un jour.' });
+            }
+
+            occurrences = occurrenceDates(starts, until, mode, selectedDays());
+            if (!occurrences.length) {
+              return fail({ message: 'Aucune séance ne tombe dans cette période.' });
+            }
+            if (occurrences.length > MAX_OCCURRENCES) {
+              return fail({
+                message: `Trop de séances (${MAX_OCCURRENCES}+). Raccourcissez la période — ${MAX_OCCURRENCES} maximum.`,
+              });
+            }
+            if (!(await confirmRecurrence(occurrences))) return;
+          }
+
           const changes = classChanges();
           const classPayload = {};
           for (const key of Object.keys(changes)) classPayload[key] = changes[key].value;
@@ -908,10 +1134,17 @@
             }
           }
 
+          let seriesCount = 0;
           try {
             if (isEdit) {
               const updated = await Data.updateSession(s.id, payload);
               sessions = sessions.map((x) => (x.id === updated.id ? updated : x));
+            } else if (occurrences.length > 1) {
+              saveBtn.textContent = `Création de ${occurrences.length} sessions…`;
+              const created = await Data.createSessions(
+                occurrences.map((occurrence) => ({ ...payload, starts_at: occurrence.toISOString() }))
+              );
+              seriesCount = created.length;
             } else {
               const created = await Data.createSession(payload);
               sessions = [...sessions, created].sort(
@@ -936,12 +1169,20 @@
 
           const { start, end } = range();
           close();
-          Util.toast(isEdit ? 'Session updated' : 'Session added');
+          Util.toast(
+            seriesCount
+              ? `${seriesCount} sessions ajoutées`
+              : isEdit
+              ? 'Session updated'
+              : 'Session added'
+          );
 
           // Jump to the session if it landed outside the view we are looking at.
           if (starts < start || starts >= end) {
             cursor = startOfDay(starts);
             load();
+          } else if (seriesCount) {
+            load(); // a series spreads beyond local state — refetch the range
           } else {
             renderCalendar();
           }
