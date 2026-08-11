@@ -1,0 +1,323 @@
+/* Studio setup onboarding.
+   Reached when a signed-in owner has no studio yet. Collects the studio
+   profile over two steps, uploads the cover image to the `studio-images`
+   bucket, creates the studios row with owner_id = the signed-in user, then
+   hands off to the dashboard. */
+(async function () {
+  const user = await Auth.requireUser();
+
+  const view = Util.$('#view');
+  const DISCIPLINES = ['Yoga', 'Pilates', 'Boxe', 'Cycling', 'Dance', 'Wellness', 'HIIT'];
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+  /* An account that already owns a studio has nothing to set up. */
+  try {
+    const existing = await Auth.fetchStudio(user.id);
+    if (existing) {
+      location.replace('dashboard.html');
+      return;
+    }
+  } catch (err) {
+    view.innerHTML = Util.errorState(err.message || 'Could not reach Supabase.');
+    return;
+  }
+
+  let step = 1;
+  let coverFile = null;
+  let coverPreviewUrl = null;
+  let skipImage = false; // set when the owner chooses to finish without a cover
+
+  view.innerHTML = `
+    <div class="text-center">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-burgundy">
+        <svg class="h-7 w-7 text-cream" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20V9.5L12 4l8 5.5V20" /><path d="M9.5 20v-5.5h5V20" />
+        </svg>
+      </div>
+      <h1 class="mt-5 font-display text-3xl font-semibold tracking-tight">Set up your studio</h1>
+      <p class="mt-2 text-sm text-ink/55">A few details and you're ready to take bookings.</p>
+    </div>
+
+    <div class="mx-auto mt-7 flex max-w-xs items-center gap-3">
+      <div class="flex flex-1 gap-1.5">
+        <span data-bar="1" class="h-1.5 flex-1 rounded-full bg-burgundy transition"></span>
+        <span data-bar="2" class="h-1.5 flex-1 rounded-full bg-ink/10 transition"></span>
+      </div>
+      <p id="step-label" class="shrink-0 text-xs font-medium text-ink/45">Step 1 of 2</p>
+    </div>
+
+    <form id="setup-form" class="mt-5 rounded-3xl border border-ink/10 bg-cream px-6 py-7 shadow-sm" novalidate>
+      <section data-step="1" class="space-y-4">
+        <div>
+          <label class="label" for="f-name">Studio name</label>
+          <input class="field" id="f-name" name="name" required maxlength="120"
+                 autocomplete="organization" placeholder="Maison Vinyasa" />
+        </div>
+        <div>
+          <label class="label" for="f-description">Description</label>
+          <textarea class="field" id="f-description" name="description" rows="3" maxlength="600"
+                    placeholder="What makes your studio worth the trip?"></textarea>
+          <p class="mt-1.5 text-xs text-ink/45">Optional — members see this on your studio page.</p>
+        </div>
+        <div>
+          <label class="label" for="f-neighborhood">Neighborhood</label>
+          <input class="field" id="f-neighborhood" name="neighborhood" required maxlength="120"
+                 placeholder="Le Marais" />
+        </div>
+        <div>
+          <label class="label" for="f-address">Address</label>
+          <input class="field" id="f-address" name="address" required maxlength="240"
+                 autocomplete="street-address" placeholder="18 rue de Bretagne, 75003 Paris" />
+        </div>
+        <div>
+          <label class="label" for="f-phone">Phone number</label>
+          <input class="field" id="f-phone" name="phone" type="tel" maxlength="40"
+                 autocomplete="tel" placeholder="+33 1 42 00 00 00" />
+          <p class="mt-1.5 text-xs text-ink/45">Optional — how members reach you about a booking.</p>
+        </div>
+      </section>
+
+      <section data-step="2" class="hidden space-y-6">
+        <div>
+          <p class="label">Disciplines offered</p>
+          <p class="-mt-1 mb-3 text-xs text-ink/45">Pick every discipline you teach. At least one.</p>
+          <div class="flex flex-wrap gap-2">
+            ${DISCIPLINES.map(
+              (d) => `<label class="cursor-pointer">
+                <input type="checkbox" class="peer sr-only" name="disciplines" value="${Util.escapeHtml(d)}" />
+                <span class="inline-flex items-center rounded-full border border-ink/15 bg-white px-4 py-2 text-sm text-ink/70 transition hover:border-ink/30 peer-checked:border-burgundy peer-checked:bg-burgundy peer-checked:font-medium peer-checked:text-cream peer-focus-visible:ring-2 peer-focus-visible:ring-burgundy/30">${Util.escapeHtml(
+                  d
+                )}</span>
+              </label>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div>
+          <p class="label">Cover image</p>
+          <input id="f-cover" name="cover" type="file" accept="image/*" class="sr-only" />
+          <div id="cover-drop">
+            <label for="f-cover" id="cover-zone"
+                   class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink/15 bg-white px-6 py-9 text-center transition hover:border-burgundy/40">
+              <svg class="h-7 w-7 text-ink/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M4 17l4.5-4.5 3.5 3.5 3-2.5L20 18" />
+              </svg>
+              <span class="mt-3 text-sm font-medium text-ink">Add a cover image</span>
+              <span class="mt-1 text-xs text-ink/45">Drag one in, or tap to choose · JPG or PNG, up to 5 MB</span>
+            </label>
+          </div>
+          <div id="cover-chosen" class="hidden overflow-hidden rounded-2xl border border-ink/10 bg-white">
+            <img id="cover-img" alt="Cover preview" class="h-44 w-full object-cover" />
+            <div class="flex items-center justify-between gap-3 px-4 py-3">
+              <p id="cover-meta" class="min-w-0 truncate text-xs text-ink/55"></p>
+              <button type="button" id="cover-remove" class="shrink-0 text-xs font-medium text-ink/55 underline underline-offset-2 transition hover:text-ink">Remove</button>
+            </div>
+          </div>
+          <p class="mt-1.5 text-xs text-ink/45">Optional — you can add one later.</p>
+        </div>
+      </section>
+
+      <p id="form-error" class="mt-5 hidden rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>
+
+      <div class="mt-6 flex items-center justify-between gap-3">
+        <button type="button" id="back" class="btn-ghost invisible">Back</button>
+        <button type="submit" id="primary" class="btn-primary">Continue</button>
+      </div>
+    </form>
+
+    <p class="mt-6 text-center text-xs text-ink/40">
+      Signed in as ${Util.escapeHtml(user.email || 'your account')} ·
+      <button id="signout" class="font-medium underline underline-offset-2 transition hover:text-ink/70">Sign out</button>
+    </p>`;
+
+  const form = Util.$('#setup-form');
+  const errEl = Util.$('#form-error');
+  const primary = Util.$('#primary');
+  const backBtn = Util.$('#back');
+  const fileInput = Util.$('#f-cover');
+
+  Util.$('#signout').addEventListener('click', Auth.signOut);
+
+  /* ---------- steps ---------- */
+
+  function goTo(next) {
+    step = next;
+    clearError();
+    Util.$$('[data-step]').forEach((s) => s.classList.toggle('hidden', Number(s.dataset.step) !== step));
+    Util.$$('[data-bar]').forEach((bar) => {
+      bar.className = `h-1.5 flex-1 rounded-full transition ${
+        Number(bar.dataset.bar) <= step ? 'bg-burgundy' : 'bg-ink/10'
+      }`;
+    });
+    Util.$('#step-label').textContent = `Step ${step} of 2`;
+    backBtn.classList.toggle('invisible', step === 1);
+    primary.textContent = step === 1 ? 'Continue' : 'Create studio';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const firstField = Util.$(`[data-step="${step}"] input, [data-step="${step}"] textarea`);
+    if (firstField && step === 1) firstField.focus();
+  }
+
+  backBtn.addEventListener('click', () => goTo(1));
+
+  /* ---------- error line ---------- */
+
+  function clearError() {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  }
+
+  function showError(message, action) {
+    errEl.innerHTML =
+      `<span>${Util.escapeHtml(message)}</span>` +
+      (action
+        ? ` <button type="button" id="err-action" class="font-medium underline underline-offset-2">${Util.escapeHtml(
+            action.label
+          )}</button>`
+        : '');
+    errEl.classList.remove('hidden');
+    if (action) Util.$('#err-action', errEl).addEventListener('click', action.onClick);
+  }
+
+  /* ---------- cover image ---------- */
+
+  function setCover(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      showError('That file is not an image. Choose a JPG or PNG.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      showError('That image is larger than 5 MB. Choose a smaller one.');
+      return;
+    }
+    clearError();
+    skipImage = false;
+    coverFile = file;
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    coverPreviewUrl = URL.createObjectURL(file);
+    Util.$('#cover-img').src = coverPreviewUrl;
+    const size =
+      file.size >= 1024 * 1024
+        ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+    Util.$('#cover-meta').textContent = `${file.name} · ${size}`;
+    Util.$('#cover-drop').classList.add('hidden');
+    Util.$('#cover-chosen').classList.remove('hidden');
+  }
+
+  function clearCover() {
+    coverFile = null;
+    skipImage = false;
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    coverPreviewUrl = null;
+    fileInput.value = '';
+    Util.$('#cover-chosen').classList.add('hidden');
+    Util.$('#cover-drop').classList.remove('hidden');
+  }
+
+  fileInput.addEventListener('change', () => setCover(fileInput.files[0]));
+  Util.$('#cover-remove').addEventListener('click', clearCover);
+
+  const zone = Util.$('#cover-zone');
+  ['dragenter', 'dragover'].forEach((evt) =>
+    zone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      zone.classList.add('border-burgundy', 'bg-burgundy/[0.04]');
+    })
+  );
+  ['dragleave', 'drop'].forEach((evt) =>
+    zone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      zone.classList.remove('border-burgundy', 'bg-burgundy/[0.04]');
+    })
+  );
+  zone.addEventListener('drop', (e) => setCover(e.dataTransfer?.files?.[0]));
+
+  /* ---------- submit ---------- */
+
+  /** Everything Supabase told us, flattened into one line for the UI.
+      The full object goes to the console — this is the readable version. */
+  function describeError(error) {
+    if (!error) return 'Unknown error';
+    const parts = [
+      error.message || String(error),
+      error.details || '',
+      error.hint || '',
+      error.code ? `code ${error.code}` : '',
+      error.status || error.statusCode ? `status ${error.status || error.statusCode}` : '',
+    ].filter(Boolean);
+    return parts.join(' · ');
+  }
+
+  function setBusy(label) {
+    primary.disabled = !!label;
+    backBtn.disabled = !!label;
+    primary.textContent = label || (step === 1 ? 'Continue' : 'Create studio');
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+
+    const name = form.name.value.trim();
+    const neighborhood = form.neighborhood.value.trim();
+    const address = form.address.value.trim();
+
+    if (step === 1) {
+      if (!name) return showError('Give your studio a name.');
+      if (!neighborhood) return showError('Add the neighborhood members will search for.');
+      if (!address) return showError('Add the street address.');
+      goTo(2);
+      return;
+    }
+
+    const disciplines = Util.$$('input[name="disciplines"]:checked', form).map((i) => i.value);
+    if (!disciplines.length) return showError('Choose at least one discipline.');
+
+    let coverUrl = null;
+    if (coverFile && !skipImage) {
+      setBusy('Uploading image…');
+      try {
+        coverUrl = await Data.uploadStudioCover(user.id, coverFile);
+      } catch (error) {
+        console.log('Supabase upload error:', error);
+        setBusy(null);
+        showError(`Cover image upload failed — ${describeError(error)}`, {
+          label: 'Continue without it',
+          onClick: () => {
+            skipImage = true;
+            form.requestSubmit();
+          },
+        });
+        return;
+      }
+    }
+
+    setBusy('Creating studio…');
+    const payload = {
+      name,
+      description: form.description.value.trim() || null,
+      neighborhood,
+      address,
+      phone: form.phone.value.trim() || null,
+      disciplines,
+      cover_image_url: coverUrl,
+      is_active: true,
+    };
+
+    try {
+      await Data.createStudio(user.id, payload);
+    } catch (error) {
+      console.log('Supabase insert error:', error);
+      console.log('Attempted studios payload:', { ...payload, owner_id: user.id });
+      setBusy(null);
+      showError(describeError(error));
+      return;
+    }
+
+    Util.toast('Studio created');
+    location.replace('dashboard.html');
+  });
+
+  goTo(1);
+})();

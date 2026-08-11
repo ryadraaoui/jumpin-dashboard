@@ -1,0 +1,88 @@
+/* Small layer of custom styling on top of Tailwind. */
+
+body {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+}
+
+/* Hide the horizontal scrollbar on the mobile nav strip */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Form controls — consistent across pages */
+.field {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(30, 11, 16, 0.14);
+  background: #fff;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
+  color: #1E0B10;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field:focus {
+  outline: none;
+  border-color: #50212B;
+  box-shadow: 0 0 0 3px rgba(80, 33, 43, 0.12);
+}
+.field::placeholder { color: rgba(30, 11, 16, 0.35); }
+.field:disabled { background: #ECE9E1; color: rgba(30, 11, 16, 0.5); cursor: not-allowed; }
+
+.label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgba(30, 11, 16, 0.7);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: #50212B;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #ECE9E1;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.btn-primary:hover { background: #43191f; }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(30, 11, 16, 0.65);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.btn-ghost:hover { background: rgba(30, 11, 16, 0.05); color: #1E0B10; }
+
+/* Animations */
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in 0.22s ease-out; }
+.toast-out { opacity: 0; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.2s ease; }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.modal-fade { animation: fade-in 0.18s ease-out; }
+.modal-closing { opacity: 0; transition: opacity 0.18s ease; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.modal-rise { animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-in, .modal-fade, .modal-rise { animation: none; }
+}
