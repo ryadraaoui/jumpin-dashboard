@@ -43,6 +43,25 @@ window.Data = (function () {
     return data;
   }
 
+  /* Profile columns the onboarding can fill if they have been added to
+     studios. They mirror the user app's own onboarding (users.objectif /
+     vibe / planning) and are absent on a stock schema, so the app asks once
+     and only sends what the table can actually hold. */
+  const OPTIONAL_STUDIO_COLUMNS = ['objectif', 'vibe', 'planning'];
+  let studioExtras = null;
+
+  async function detectStudioColumns() {
+    if (studioExtras) return studioExtras;
+    const checks = await Promise.all(
+      OPTIONAL_STUDIO_COLUMNS.map(async (col) => {
+        const { error } = await db.from('studios').select(col).limit(1);
+        return error ? null : col;
+      })
+    );
+    studioExtras = checks.filter(Boolean);
+    return studioExtras;
+  }
+
   /** The owner's full studio row — Auth only carries the fields the shell needs. */
   async function getStudio(studioId) {
     const { data, error } = await db
@@ -276,7 +295,7 @@ window.Data = (function () {
   }
 
   return {
-    createStudio, getStudio, updateStudio, uploadStudioCover,
+    createStudio, getStudio, updateStudio, uploadStudioCover, detectStudioColumns,
     listClasses, createClass, updateClass,
     listSessions, createSession, createSessions, updateSession, deleteSession,
     detectSessionColumns, uploadClassImage,

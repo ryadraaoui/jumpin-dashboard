@@ -9,7 +9,23 @@
   const view = Util.$('#view');
   const DISCIPLINES = ['Yoga', 'Pilates', 'Boxe', 'Cycling', 'Dance', 'Wellness', 'HIIT'];
   const GENDER_RESTRICTIONS = ['Mixte', 'Femmes uniquement', 'Hommes uniquement'];
+  // Mirrors the member app's own onboarding (users.objectif / vibe / planning).
+  const OBJECTIFS = ['Perte de poids', 'Renforcement', 'Bien-être', 'Flexibilité', 'Cardio'];
+  const VIBES = ['Calme', 'Modéré', 'Intense'];
+  const PLANNING_SLOTS = ['Matin', 'Midi', 'Après-midi', 'Soir'];
+  const TOTAL_STEPS = 5;
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+  const CHIP_CLASS =
+    'inline-flex items-center rounded-full border border-ink/15 bg-white px-4 py-2 text-sm text-ink/70 transition hover:border-ink/30 peer-checked:border-burgundy peer-checked:bg-burgundy peer-checked:font-medium peer-checked:text-cream peer-focus-visible:ring-2 peer-focus-visible:ring-burgundy/30';
+
+  /** One choice chip backed by a real radio/checkbox, so keyboard use works. */
+  function chip(type, name, value) {
+    return `<label class="cursor-pointer">
+      <input type="${type}" class="peer sr-only" name="${name}" value="${Util.escapeHtml(value)}" />
+      <span class="${CHIP_CLASS}">${Util.escapeHtml(value)}</span>
+    </label>`;
+  }
 
   /* An account that already owns a studio has nothing to set up. */
   try {
@@ -24,6 +40,7 @@
   }
 
   let step = 1;
+  let studioExtras = []; // which of objectif / vibe / planning the table has
   let coverFile = null;
   let coverPreviewUrl = null;
   let skipImage = false; // set when the owner chooses to finish without a cover
@@ -41,10 +58,13 @@
 
     <div class="mx-auto mt-7 flex max-w-xs items-center gap-3">
       <div class="flex flex-1 gap-1.5">
-        <span data-bar="1" class="h-1.5 flex-1 rounded-full bg-burgundy transition"></span>
-        <span data-bar="2" class="h-1.5 flex-1 rounded-full bg-ink/10 transition"></span>
+        ${Array.from({ length: TOTAL_STEPS }, (_, i) =>
+          `<span data-bar="${i + 1}" class="h-1.5 flex-1 rounded-full ${
+            i === 0 ? 'bg-burgundy' : 'bg-ink/10'
+          } transition"></span>`
+        ).join('')}
       </div>
-      <p id="step-label" class="shrink-0 text-xs font-medium text-muted/75">Step 1 of 2</p>
+      <p id="step-label" class="shrink-0 text-xs font-medium text-muted/75">Step 1 of ${TOTAL_STEPS}</p>
     </div>
 
     <form id="setup-form" class="mt-5 card px-6 py-7 shadow-sm" novalidate>
@@ -135,6 +155,30 @@
         </div>
       </section>
 
+      <section data-step="3" class="hidden">
+        <p class="label">Objectif du studio</p>
+        <p class="-mt-1 mb-3 text-xs text-muted/75">Ce que vos cours aident les membres à atteindre.</p>
+        <div class="flex flex-wrap gap-2">
+          ${OBJECTIFS.map((o) => chip('radio', 'objectif', o)).join('')}
+        </div>
+      </section>
+
+      <section data-step="4" class="hidden">
+        <p class="label">Ambiance</p>
+        <p class="-mt-1 mb-3 text-xs text-muted/75">L'énergie que vos séances dégagent.</p>
+        <div class="flex flex-wrap gap-2">
+          ${VIBES.map((v) => chip('radio', 'vibe', v)).join('')}
+        </div>
+      </section>
+
+      <section data-step="5" class="hidden">
+        <p class="label">Créneaux visés</p>
+        <p class="-mt-1 mb-3 text-xs text-muted/75">Quand vos membres viennent le plus. Plusieurs choix possibles.</p>
+        <div class="flex flex-wrap gap-2">
+          ${PLANNING_SLOTS.map((p) => chip('checkbox', 'planning', p)).join('')}
+        </div>
+      </section>
+
       <p id="form-error" class="mt-5 hidden rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>
 
       <div class="mt-6 flex items-center justify-between gap-3">
@@ -167,15 +211,15 @@
         Number(bar.dataset.bar) <= step ? 'bg-burgundy' : 'bg-ink/10'
       }`;
     });
-    Util.$('#step-label').textContent = `Step ${step} of 2`;
+    Util.$('#step-label').textContent = `Step ${step} of ${TOTAL_STEPS}`;
     backBtn.classList.toggle('invisible', step === 1);
-    primary.textContent = step === 1 ? 'Continue' : 'Create studio';
+    primary.textContent = step === TOTAL_STEPS ? 'Create studio' : 'Continue';
     window.scrollTo({ top: 0, behavior: 'smooth' });
     const firstField = Util.$(`[data-step="${step}"] input, [data-step="${step}"] textarea`);
     if (firstField && step === 1) firstField.focus();
   }
 
-  backBtn.addEventListener('click', () => goTo(1));
+  backBtn.addEventListener('click', () => goTo(Math.max(1, step - 1)));
 
   /* ---------- error line ---------- */
 
@@ -290,7 +334,26 @@
     }
 
     const disciplines = Util.$$('input[name="disciplines"]:checked', form).map((i) => i.value);
-    if (!disciplines.length) return showError('Choose at least one discipline.');
+    const objectif = Util.$('input[name="objectif"]:checked', form)?.value || null;
+    const vibe = Util.$('input[name="vibe"]:checked', form)?.value || null;
+    const planning = Util.$$('input[name="planning"]:checked', form).map((i) => i.value);
+
+    if (step === 2) {
+      if (!disciplines.length) return showError('Choose at least one discipline.');
+      goTo(3);
+      return;
+    }
+    if (step === 3) {
+      if (!objectif) return showError('Choisissez un objectif.');
+      goTo(4);
+      return;
+    }
+    if (step === 4) {
+      if (!vibe) return showError('Choisissez une ambiance.');
+      goTo(5);
+      return;
+    }
+    if (!planning.length) return showError('Choisissez au moins un créneau.');
 
     let coverUrl = null;
     if (coverFile && !skipImage) {
@@ -325,6 +388,12 @@
       is_active: true,
     };
 
+    // Only send the profile columns the table actually has — a stock studios
+    // table would reject the whole insert and block setup entirely.
+    if (studioExtras.includes('objectif')) payload.objectif = objectif;
+    if (studioExtras.includes('vibe')) payload.vibe = vibe;
+    if (studioExtras.includes('planning')) payload.planning = planning;
+
     try {
       await Data.createStudio(user.id, payload);
     } catch (error) {
@@ -340,4 +409,17 @@
   });
 
   goTo(1);
+
+  Data.detectStudioColumns()
+    .then((cols) => {
+      studioExtras = cols;
+      const missing = ['objectif', 'vibe', 'planning'].filter((c) => !cols.includes(c));
+      if (missing.length) {
+        console.log(
+          `studios is missing ${missing.join(', ')} — those answers will not be saved. ` +
+            `Add them with: alter table studios add column objectif text, add column vibe text, add column planning text[];`
+        );
+      }
+    })
+    .catch((error) => console.log('studio column detection failed:', error));
 })();
