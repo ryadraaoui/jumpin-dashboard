@@ -28,7 +28,7 @@ window.Data = (function () {
   /* ---------- studio setup ---------- */
 
   const STUDIO_FIELDS =
-    'id, owner_id, name, description, address, neighborhood, phone, disciplines, cover_image_url, rating, is_active, created_at';
+    'id, owner_id, name, description, address, neighborhood, phone, disciplines, gender_restriction, cover_image_url, rating, is_active, created_at';
 
   /** Creates the owner's studio during onboarding.
       Throws the raw Supabase error (code / details / hint / message intact)

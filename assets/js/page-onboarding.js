@@ -8,6 +8,7 @@
 
   const view = Util.$('#view');
   const DISCIPLINES = ['Yoga', 'Pilates', 'Boxe', 'Cycling', 'Dance', 'Wellness', 'HIIT'];
+  const GENDER_RESTRICTIONS = ['Mixte', 'Femmes uniquement', 'Hommes uniquement'];
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
   /* An account that already owns a studio has nothing to set up. */
@@ -87,6 +88,23 @@
                 <input type="checkbox" class="peer sr-only" name="disciplines" value="${Util.escapeHtml(d)}" />
                 <span class="inline-flex items-center rounded-full border border-ink/15 bg-white px-4 py-2 text-sm text-ink/70 transition hover:border-ink/30 peer-checked:border-burgundy peer-checked:bg-burgundy peer-checked:font-medium peer-checked:text-cream peer-focus-visible:ring-2 peer-focus-visible:ring-burgundy/30">${Util.escapeHtml(
                   d
+                )}</span>
+              </label>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div>
+          <p class="label">Gender restriction</p>
+          <p class="-mt-1 mb-3 text-xs text-muted/75">Who can book at your studio.</p>
+          <div class="flex flex-wrap gap-2">
+            ${GENDER_RESTRICTIONS.map(
+              (option) => `<label class="cursor-pointer">
+                <input type="radio" class="peer sr-only" name="gender_restriction" value="${Util.escapeHtml(
+                  option
+                )}" ${option === 'Mixte' ? 'checked' : ''} />
+                <span class="inline-flex items-center rounded-full border border-ink/15 bg-white px-4 py-2 text-sm text-ink/70 transition hover:border-ink/30 peer-checked:border-burgundy peer-checked:bg-burgundy peer-checked:font-medium peer-checked:text-cream peer-focus-visible:ring-2 peer-focus-visible:ring-burgundy/30">${Util.escapeHtml(
+                  option
                 )}</span>
               </label>`
             ).join('')}
@@ -301,6 +319,8 @@
       address,
       phone: form.phone.value.trim() || null,
       disciplines,
+      gender_restriction:
+        Util.$('input[name="gender_restriction"]:checked', form)?.value || null,
       cover_image_url: coverUrl,
       is_active: true,
     };
