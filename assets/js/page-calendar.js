@@ -48,6 +48,8 @@
   let extras = []; // optional class_sessions columns that actually exist
   let loading = true;
   let loadToken = 0;
+  let selectMode = false; // clicking a session picks it instead of opening it
+  const selected = new Set(); // session ids ticked for bulk actions
 
   /* ---------- date helpers ---------- */
 
@@ -205,14 +207,26 @@
         <p id="range-label" class="ml-1 font-display text-lg font-semibold tracking-tight text-ink sm:text-xl"></p>
       </div>
 
-      <div class="segment">
-        <button data-mode="month" class="segment-item">Month</button>
-        <button data-mode="week" class="segment-item">Week</button>
+      <div class="flex items-center gap-2">
+        <button id="select-mode" class="btn-soft">Select</button>
+        <div class="segment">
+          <button data-mode="month" class="segment-item">Month</button>
+          <button data-mode="week" class="segment-item">Week</button>
+        </div>
       </div>
     </div>
 
     <div id="legend" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"></div>
-    <div id="cal" class="mt-4"></div>`;
+    <div id="cal" class="mt-4 pb-24"></div>
+
+    <div id="bulk-bar" class="pointer-events-none fixed inset-x-0 bottom-5 z-30 hidden justify-center px-4">
+      <div class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full bg-ink px-4 py-3 text-cream shadow-2xl shadow-ink/30">
+        <span id="bulk-count" class="pl-2 text-sm font-medium"></span>
+        <button type="button" id="bulk-edit" class="rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium transition hover:bg-white/20">Edit selected</button>
+        <button type="button" id="bulk-cancel" class="rounded-full bg-rose-500/90 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-rose-500">Cancel selected</button>
+        <button type="button" id="bulk-clear" class="rounded-full px-3 py-1.5 text-sm text-cream/70 transition hover:text-cream" aria-label="Clear selection">Clear</button>
+      </div>
+    </div>`;
 
   const calEl = Util.$('#cal');
 
@@ -238,6 +252,168 @@
         ? addDays(cursor, 7 * direction)
         : new Date(cursor.getFullYear(), cursor.getMonth() + direction, 1);
     load();
+  }
+
+  /* ---------- bulk selection ---------- */
+
+  Util.$('#select-mode').addEventListener('click', () => {
+    selectMode = !selectMode;
+    if (!selectMode) selected.clear();
+    paintSelectMode();
+    renderCalendar();
+  });
+  Util.$('#bulk-clear').addEventListener('click', () => {
+    selected.clear();
+    paintBulkBar();
+    renderCalendar();
+  });
+  Util.$('#bulk-edit').addEventListener('click', openBulkEdit);
+  Util.$('#bulk-cancel').addEventListener('click', bulkCancel);
+
+  function paintSelectMode() {
+    const btn = Util.$('#select-mode');
+    btn.textContent = selectMode ? 'Done selecting' : 'Select';
+    btn.className = selectMode ? 'btn-primary py-2' : 'btn-soft';
+  }
+
+  function paintBulkBar() {
+    const bar = Util.$('#bulk-bar');
+    const count = selected.size;
+    bar.classList.toggle('hidden', count === 0);
+    bar.classList.toggle('flex', count > 0);
+    Util.$('#bulk-count').textContent = `${count} selected`;
+  }
+
+  /** Selection only ever covers sessions loaded for the visible range. */
+  function pruneSelection() {
+    const here = new Set(sessions.map((s) => s.id));
+    for (const id of [...selected]) if (!here.has(id)) selected.delete(id);
+  }
+
+  const selectedSessions = () => sessions.filter((s) => selected.has(s.id));
+
+  /** Applies returned rows to local state and repaints. */
+  function absorb(updated) {
+    const byKey = new Map(updated.map((u) => [u.id, u]));
+    sessions = sessions.map((s) => byKey.get(s.id) || s);
+    selected.clear();
+    paintBulkBar();
+    renderCalendar();
+  }
+
+  function openBulkEdit() {
+    const chosen = selectedSessions();
+    if (!chosen.length) return;
+
+    const hasSlotsCol = hasSlots();
+    const hasInstructorCol = hasInstructor();
+
+    Util.openModal({
+      title: 'Edit selected sessions',
+      subtitle: `${chosen.length} session${chosen.length === 1 ? '' : 's'} will be updated`,
+      body: `
+        <form id="bulk-form" class="space-y-4" novalidate>
+          <div>
+            <label class="label" for="b-spots">Available spots</label>
+            <input class="field" id="b-spots" name="available_slots" type="number" min="0" max="500" step="1"
+                   placeholder="Leave empty to keep as is" ${hasSlotsCol ? '' : 'disabled'} />
+            ${
+              hasSlotsCol
+                ? ''
+                : `<p class="mt-1.5 text-xs text-muted">No <span class="font-mono text-[11px]">class_sessions.available_slots</span> column, so spots can't be set here.</p>`
+            }
+          </div>
+          <div>
+            <label class="label" for="b-instructor">Instructor name</label>
+            <input class="field" id="b-instructor" name="instructor_name" maxlength="120"
+                   placeholder="Leave empty to keep as is" ${hasInstructorCol ? '' : 'disabled'} />
+            ${
+              hasInstructorCol
+                ? ''
+                : `<p class="mt-1.5 text-xs text-muted">No <span class="font-mono text-[11px]">class_sessions.instructor_name</span> column, so the instructor can't be set here.</p>`
+            }
+          </div>
+          <p class="text-xs text-muted">Only the fields you fill in are changed. Everything else on these sessions stays as it is.</p>
+          <p id="bulk-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>
+        </form>`,
+      footer: `<div class="flex justify-end gap-2">
+          <button type="button" data-modal-close class="btn-ghost">Cancel</button>
+          <button type="submit" form="bulk-form" id="bulk-save" class="btn-primary">Apply to ${chosen.length}</button>
+        </div>`,
+      onMount: ({ root, close }) => {
+        const form = root.querySelector('#bulk-form');
+        const errEl = root.querySelector('#bulk-error');
+        const saveBtn = root.querySelector('#bulk-save');
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          errEl.classList.add('hidden');
+
+          const payload = {};
+          const rawSpots = hasSlotsCol ? form.available_slots.value.trim() : '';
+          if (rawSpots !== '') {
+            const spots = Number.parseInt(rawSpots, 10);
+            if (!Number.isInteger(spots) || spots < 0) {
+              errEl.textContent = 'Spots must be a whole number.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            payload.available_slots = spots;
+          }
+          const instructor = hasInstructorCol ? form.instructor_name.value.trim() : '';
+          if (instructor !== '') payload.instructor_name = instructor;
+
+          if (!Object.keys(payload).length) {
+            errEl.textContent = 'Fill in spots or an instructor to apply a change.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Applying…';
+          try {
+            const updated = await Data.updateSessions(chosen.map((s) => s.id), payload);
+            absorb(updated);
+            close();
+            Util.toast(`${updated.length} session${updated.length === 1 ? '' : 's'} updated`);
+          } catch (error) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = `Apply to ${chosen.length}`;
+            errEl.textContent = describeError(error);
+            errEl.classList.remove('hidden');
+          }
+        });
+      },
+    });
+  }
+
+  async function bulkCancel() {
+    const chosen = selectedSessions();
+    if (!chosen.length) return;
+
+    const live = chosen.filter((s) => !s.is_cancelled);
+    if (!live.length) {
+      Util.toast('Those sessions are already cancelled', 'info');
+      return;
+    }
+    const booked = live.reduce((sum, s) => sum + bookedOf(s), 0);
+
+    const ok = await Util.confirmDialog({
+      title: `Cancel ${live.length} session${live.length === 1 ? '' : 's'}?`,
+      message: booked
+        ? `${booked} booking${booked === 1 ? '' : 's'} across these sessions will lose their class. Cancelling hides them from members — bookings are not refunded automatically.`
+        : 'These sessions will no longer be bookable.',
+      confirmLabel: `Cancel ${live.length}`,
+    });
+    if (!ok) return;
+
+    try {
+      const updated = await Data.updateSessions(live.map((s) => s.id), { is_cancelled: true });
+      absorb(updated);
+      Util.toast(`${updated.length} session${updated.length === 1 ? '' : 's'} cancelled`);
+    } catch (error) {
+      Util.toast(describeError(error), 'error');
+    }
   }
 
   function paintModes() {
@@ -283,7 +459,7 @@
     return `<button type="button" data-session="${s.id}" title="${Util.escapeHtml(sessionTitle(s))}"
       class="${visibility} w-full min-w-0 flex-col items-start overflow-hidden rounded-md border-l-[3px] px-1 py-[3px] text-left text-[10px] leading-tight transition hover:brightness-[0.97] sm:flex-row sm:items-center sm:gap-1 sm:px-1.5 sm:text-xs ${
         s.is_cancelled ? 'opacity-50 line-through' : ''
-      }"
+      } ${selected.has(s.id) ? 'ring-2 ring-ink' : ''}"
       style="border-color:${color}; background:${color}1A">
       <span class="shrink-0 font-semibold" style="color:${color}">${Util.escapeHtml(
       chipTime(s.starts_at)
@@ -458,7 +634,7 @@
           )}"
             class="absolute overflow-hidden rounded-lg border-l-[3px] px-1.5 py-1 text-left transition hover:brightness-[0.97] ${
               s.is_cancelled ? 'opacity-50 line-through' : ''
-            }"
+            } ${selected.has(s.id) ? 'ring-2 ring-ink' : ''}"
             style="top:${top}px; height:${height}px; left:${left}; width:${width}; border-color:${color}; background:${color}1F">
             <span class="block truncate text-[11px] font-semibold leading-tight" style="color:${color}">${Util.escapeHtml(
             chipTime(s.starts_at)
@@ -504,6 +680,8 @@
 
   function renderCalendar() {
     paintLabel();
+    pruneSelection();
+    paintBulkBar();
     if (loading) {
       calEl.innerHTML = `<div class="h-[28rem] animate-pulse rounded-2xl border border-ink/5 bg-white/70"></div>`;
       return;
@@ -515,7 +693,18 @@
     const chip = e.target.closest('[data-session]');
     if (chip) {
       const session = byId(chip.dataset.session);
-      if (session) openForm({ existing: session });
+      if (!session) return;
+      if (selectMode) {
+        const on = !selected.has(session.id);
+        on ? selected.add(session.id) : selected.delete(session.id);
+        // Toggle the ring in place — repainting the whole grid on every click
+        // would detach the element under the pointer.
+        chip.classList.toggle('ring-2', on);
+        chip.classList.toggle('ring-ink', on);
+        paintBulkBar();
+        return;
+      }
+      openForm({ existing: session });
       return;
     }
 
@@ -524,6 +713,9 @@
       openDayList(new Date(more.dataset.more));
       return;
     }
+
+    // In select mode the empty areas do nothing — no accidental "add session".
+    if (selectMode) return;
 
     const column = e.target.closest('[data-daycol]');
     if (column) {
@@ -607,8 +799,16 @@
         Util.$$('[data-open]', root).forEach((btn) =>
           btn.addEventListener('click', () => {
             const session = byId(btn.dataset.open);
+            if (!session) return;
+            if (selectMode) {
+              selected.has(session.id) ? selected.delete(session.id) : selected.add(session.id);
+              paintBulkBar();
+              renderCalendar();
+              close();
+              return;
+            }
             close();
-            if (session) openForm({ existing: session });
+            openForm({ existing: session });
           })
         );
         root.querySelector('#day-add').addEventListener('click', () => {
@@ -1192,6 +1392,7 @@
   /* ---------- boot ---------- */
 
   paintModes();
+  paintSelectMode();
   paintLabel();
   renderCalendar();
 
