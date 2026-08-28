@@ -228,6 +228,23 @@ window.Data = (function () {
     return data || [];
   }
 
+  /** Applies the same change to several sessions in one request. */
+  async function updateSessions(ids, payload) {
+    if (!ids.length) return [];
+    await requireUserId('class_sessions bulk update');
+    console.log('class_sessions BULK UPDATE:', ids.length, 'rows,', JSON.stringify(payload));
+    const { data, error } = await db
+      .from('class_sessions')
+      .update(payload)
+      .in('id', ids)
+      .select(sessionSelect());
+    if (error) {
+      console.log('class_sessions bulk update error:', error);
+      throw error;
+    }
+    return data || [];
+  }
+
   /** Removes a session outright. Bookings attached to it may block this with a
       foreign-key error — the caller surfaces that. */
   async function deleteSession(id) {
@@ -297,7 +314,7 @@ window.Data = (function () {
   return {
     createStudio, getStudio, updateStudio, uploadStudioCover, detectStudioColumns,
     listClasses, createClass, updateClass,
-    listSessions, createSession, createSessions, updateSession, deleteSession,
+    listSessions, createSession, createSessions, updateSession, updateSessions, deleteSession,
     detectSessionColumns, uploadClassImage,
     listBookings, bookingsForSessions, countBySession,
   };

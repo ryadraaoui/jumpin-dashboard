@@ -31,6 +31,8 @@
   let tab = 'upcoming'; // upcoming | past | cancelled
   const activeDays = new Set(); // getDay() numbers
   const activeSlots = new Set(); // TIME_SLOTS keys
+  const selected = new Set(); // session ids ticked for bulk actions
+  let sessionExtras = []; // optional class_sessions columns that exist
 
   view.innerHTML = `
     ${Shell.pageHeader({
@@ -71,7 +73,16 @@
       </div>
     </div>
 
-    <div id="list" class="mt-5">${Util.skeleton(5)}</div>`;
+    <div id="list" class="mt-5 pb-24">${Util.skeleton(5)}</div>
+
+    <div id="bulk-bar" class="pointer-events-none fixed inset-x-0 bottom-5 z-30 hidden justify-center px-4">
+      <div class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full bg-ink px-4 py-3 text-cream shadow-2xl shadow-ink/30">
+        <span id="bulk-count" class="pl-2 text-sm font-medium"></span>
+        <button type="button" id="bulk-edit" class="rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium transition hover:bg-white/20">Edit selected</button>
+        <button type="button" id="bulk-cancel" class="rounded-full bg-rose-500/90 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-rose-500">Cancel selected</button>
+        <button type="button" id="bulk-clear" class="rounded-full px-3 py-1.5 text-sm text-cream/70 transition hover:text-cream" aria-label="Clear selection">Clear</button>
+      </div>
+    </div>`;
 
   Util.$('#add-session').addEventListener('click', () => openForm(null));
 
@@ -97,6 +108,31 @@
     paintFilters();
     render();
   });
+
+  /* ---------- bulk selection ---------- */
+
+  Util.$('#bulk-clear').addEventListener('click', () => {
+    selected.clear();
+    render();
+  });
+  Util.$('#bulk-edit').addEventListener('click', openBulkEdit);
+  Util.$('#bulk-cancel').addEventListener('click', bulkCancel);
+
+  const selectedSessions = () => sessions.filter((s) => selected.has(s.id));
+
+  function paintBulkBar() {
+    const bar = Util.$('#bulk-bar');
+    const count = selected.size;
+    bar.classList.toggle('hidden', count === 0);
+    bar.classList.toggle('flex', count > 0);
+    Util.$('#bulk-count').textContent = `${count} selected`;
+  }
+
+  /** Selection only ever covers rows the owner can currently see. */
+  function pruneSelection() {
+    const shown = new Set(visible().map((s) => s.id));
+    for (const id of [...selected]) if (!shown.has(id)) selected.delete(id);
+  }
 
   function paintFilters() {
     Util.$$('[data-day]').forEach((btn) =>
@@ -156,6 +192,11 @@
 
     return `<article class="mb-3 card px-5 py-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
+        <label class="mt-0.5 flex shrink-0 cursor-pointer items-center" title="Select for bulk actions">
+          <input type="checkbox" data-select="${s.id}" class="h-4 w-4 accent-[#50212B]" ${
+      selected.has(s.id) ? 'checked' : ''
+    } />
+        </label>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <h3 class="truncate font-medium text-ink">${Util.escapeHtml(
@@ -199,6 +240,8 @@
 
   function render() {
     const rows = visible();
+    pruneSelection();
+    paintBulkBar();
     if (!rows.length) {
       const filtered = activeDays.size || activeSlots.size;
       Util.setHtml(
@@ -225,6 +268,143 @@
     Util.$$('[data-restore]').forEach((b) =>
       b.addEventListener('click', () => setCancelled(b.dataset.restore, false))
     );
+    Util.$$('[data-select]').forEach((box) =>
+      box.addEventListener('change', () => {
+        box.checked ? selected.add(box.dataset.select) : selected.delete(box.dataset.select);
+        paintBulkBar();
+      })
+    );
+  }
+
+  /** Applies the returned rows to local state and repaints. */
+  function absorb(updated) {
+    const byId = new Map(updated.map((u) => [u.id, u]));
+    sessions = sessions.map((s) => byId.get(s.id) || s);
+    selected.clear();
+    render();
+  }
+
+  function describeError(error) {
+    if (!error) return 'Unknown error';
+    return [error.message || String(error), error.details || '', error.code ? `code ${error.code}` : '']
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /** Bulk edit: only the fields the owner fills in are applied. */
+  function openBulkEdit() {
+    const chosen = selectedSessions();
+    if (!chosen.length) return;
+
+    const hasSlots = sessionExtras.includes('available_slots');
+    const hasInstructor = sessionExtras.includes('instructor_name');
+
+    Util.openModal({
+      title: 'Edit selected sessions',
+      subtitle: `${chosen.length} session${chosen.length === 1 ? '' : 's'} will be updated`,
+      body: `
+        <form id="bulk-form" class="space-y-4" novalidate>
+          <div>
+            <label class="label" for="b-spots">Available spots</label>
+            <input class="field" id="b-spots" name="available_slots" type="number" min="0" max="500" step="1"
+                   placeholder="Leave empty to keep as is" ${hasSlots ? '' : 'disabled'} />
+            ${
+              hasSlots
+                ? ''
+                : `<p class="mt-1.5 text-xs text-muted">No <span class="font-mono text-[11px]">class_sessions.available_slots</span> column, so spots can't be set here.</p>`
+            }
+          </div>
+          <div>
+            <label class="label" for="b-instructor">Instructor name</label>
+            <input class="field" id="b-instructor" name="instructor_name" maxlength="120"
+                   placeholder="Leave empty to keep as is" ${hasInstructor ? '' : 'disabled'} />
+            ${
+              hasInstructor
+                ? ''
+                : `<p class="mt-1.5 text-xs text-muted">No <span class="font-mono text-[11px]">class_sessions.instructor_name</span> column, so the instructor can't be set here.</p>`
+            }
+          </div>
+          <p class="text-xs text-muted">Only the fields you fill in are changed. Everything else on these sessions stays as it is.</p>
+          <p id="bulk-error" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"></p>
+        </form>`,
+      footer: `<div class="flex justify-end gap-2">
+          <button type="button" data-modal-close class="btn-ghost">Cancel</button>
+          <button type="submit" form="bulk-form" id="bulk-save" class="btn-primary">Apply to ${chosen.length}</button>
+        </div>`,
+      onMount: ({ root, close }) => {
+        const form = root.querySelector('#bulk-form');
+        const errEl = root.querySelector('#bulk-error');
+        const saveBtn = root.querySelector('#bulk-save');
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          errEl.classList.add('hidden');
+
+          const payload = {};
+          const rawSpots = hasSlots ? form.available_slots.value.trim() : '';
+          if (rawSpots !== '') {
+            const spots = Number.parseInt(rawSpots, 10);
+            if (!Number.isInteger(spots) || spots < 0) {
+              errEl.textContent = 'Spots must be a whole number.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            payload.available_slots = spots;
+          }
+          const instructor = hasInstructor ? form.instructor_name.value.trim() : '';
+          if (instructor !== '') payload.instructor_name = instructor;
+
+          if (!Object.keys(payload).length) {
+            errEl.textContent = 'Fill in spots or an instructor to apply a change.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Applying…';
+          try {
+            const updated = await Data.updateSessions(chosen.map((s) => s.id), payload);
+            absorb(updated);
+            close();
+            Util.toast(`${updated.length} session${updated.length === 1 ? '' : 's'} updated`);
+          } catch (error) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = `Apply to ${chosen.length}`;
+            errEl.textContent = describeError(error);
+            errEl.classList.remove('hidden');
+          }
+        });
+      },
+    });
+  }
+
+  async function bulkCancel() {
+    const chosen = selectedSessions();
+    if (!chosen.length) return;
+
+    const live = chosen.filter((s) => !s.is_cancelled);
+    if (!live.length) {
+      Util.toast('Those sessions are already cancelled', 'info');
+      return;
+    }
+    const booked = live.reduce((sum, s) => sum + (counts[s.id] || 0), 0);
+
+    const ok = await Util.confirmDialog({
+      title: `Cancel ${live.length} session${live.length === 1 ? '' : 's'}?`,
+      message: booked
+        ? `${booked} booking${booked === 1 ? '' : 's'} across these sessions will lose their class. Cancelling hides them from members — bookings are not refunded automatically.`
+        : `These sessions will no longer be bookable.`,
+      confirmLabel: `Cancel ${live.length}`,
+    });
+    if (!ok) return;
+
+    try {
+      const updated = await Data.updateSessions(live.map((s) => s.id), { is_cancelled: true });
+      absorb(updated);
+      Util.toast(`${updated.length} session${updated.length === 1 ? '' : 's'} cancelled`);
+    } catch (error) {
+      Util.toast(describeError(error), 'error');
+    }
   }
 
   async function setCancelled(id, cancelled) {
@@ -394,6 +574,9 @@
   paintTabs();
   paintFilters();
   try {
+    // Detect the optional columns first so the rows carry available_slots /
+    // instructor_name for the bulk editor.
+    sessionExtras = await Data.detectSessionColumns();
     [classes, sessions] = await Promise.all([
       Data.listClasses(studio.id),
       Data.listSessions(studio.id, { ascending: true }),
