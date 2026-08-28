@@ -7,10 +7,30 @@
   Shell.mount('sessions', { studio, user });
 
   const view = Util.$('#view');
+
+  // Filter bar — Monday first, mapped to JS getDay() numbers.
+  const WEEKDAYS = [
+    { label: 'Lun', day: 1 },
+    { label: 'Mar', day: 2 },
+    { label: 'Mer', day: 3 },
+    { label: 'Jeu', day: 4 },
+    { label: 'Ven', day: 5 },
+    { label: 'Sam', day: 6 },
+    { label: 'Dim', day: 0 },
+  ];
+  // Minutes since midnight: Matin < 12:00, Après-midi 12:00–17:00, Soir > 17:00.
+  const TIME_SLOTS = [
+    { key: 'matin', label: 'Matin', match: (m) => m < 720 },
+    { key: 'apres-midi', label: 'Après-midi', match: (m) => m >= 720 && m <= 1020 },
+    { key: 'soir', label: 'Soir', match: (m) => m > 1020 },
+  ];
+
   let sessions = [];
   let classes = [];
   let counts = {};
   let tab = 'upcoming'; // upcoming | past | cancelled
+  const activeDays = new Set(); // getDay() numbers
+  const activeSlots = new Set(); // TIME_SLOTS keys
 
   view.innerHTML = `
     ${Shell.pageHeader({
@@ -29,9 +49,64 @@
         )
         .join('')}
     </div>
+    <div class="mt-4 card px-5 py-4">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mr-1 text-xs font-medium uppercase tracking-wide text-muted">Jour</span>
+          ${WEEKDAYS.map(
+            (d) =>
+              `<button type="button" data-day="${d.day}" class="filter-chip">${d.label}</button>`
+          ).join('')}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mr-1 text-xs font-medium uppercase tracking-wide text-muted">Moment</span>
+          ${TIME_SLOTS.map(
+            (t) =>
+              `<button type="button" data-slot="${t.key}" class="filter-chip">${Util.escapeHtml(
+                t.label
+              )}</button>`
+          ).join('')}
+        </div>
+        <button type="button" id="clear-filters" class="ml-auto hidden text-xs font-medium text-burgundy hover:underline">Réinitialiser</button>
+      </div>
+    </div>
+
     <div id="list" class="mt-5">${Util.skeleton(5)}</div>`;
 
   Util.$('#add-session').addEventListener('click', () => openForm(null));
+
+  Util.$$('[data-day]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const day = Number(btn.dataset.day);
+      activeDays.has(day) ? activeDays.delete(day) : activeDays.add(day);
+      paintFilters();
+      render();
+    })
+  );
+  Util.$$('[data-slot]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.slot;
+      activeSlots.has(key) ? activeSlots.delete(key) : activeSlots.add(key);
+      paintFilters();
+      render();
+    })
+  );
+  Util.$('#clear-filters').addEventListener('click', () => {
+    activeDays.clear();
+    activeSlots.clear();
+    paintFilters();
+    render();
+  });
+
+  function paintFilters() {
+    Util.$$('[data-day]').forEach((btn) =>
+      btn.classList.toggle('is-active', activeDays.has(Number(btn.dataset.day)))
+    );
+    Util.$$('[data-slot]').forEach((btn) =>
+      btn.classList.toggle('is-active', activeSlots.has(btn.dataset.slot))
+    );
+    Util.$('#clear-filters').classList.toggle('hidden', !activeDays.size && !activeSlots.size);
+  }
   Util.$$('[data-tab]').forEach((btn) =>
     btn.addEventListener('click', () => {
       tab = btn.dataset.tab;
@@ -47,9 +122,23 @@
     });
   }
 
+  /** Day and time-of-day filters. Empty set = that filter is off; the two
+      combine, so a session must satisfy both to show. */
+  function matchesFilters(s) {
+    const when = new Date(s.starts_at);
+    if (activeDays.size && !activeDays.has(when.getDay())) return false;
+    if (activeSlots.size) {
+      const minutes = when.getHours() * 60 + when.getMinutes();
+      const slot = TIME_SLOTS.find((t) => t.match(minutes));
+      if (!slot || !activeSlots.has(slot.key)) return false;
+    }
+    return true;
+  }
+
   function visible() {
     const now = Date.now();
     const rows = sessions.filter((s) => {
+      if (!matchesFilters(s)) return false;
       const t = new Date(s.starts_at).getTime();
       if (tab === 'cancelled') return s.is_cancelled;
       if (tab === 'past') return !s.is_cancelled && t < now;
@@ -111,11 +200,16 @@
   function render() {
     const rows = visible();
     if (!rows.length) {
+      const filtered = activeDays.size || activeSlots.size;
       Util.setHtml(
         '#list',
         Util.emptyState(
-          `No ${tab} sessions`,
-          tab === 'upcoming' ? 'Add a session to open bookings.' : ''
+          filtered ? `No ${tab} sessions match these filters` : `No ${tab} sessions`,
+          filtered
+            ? 'Try another day or moment, or reset the filters.'
+            : tab === 'upcoming'
+            ? 'Add a session to open bookings.'
+            : ''
         )
       );
       return;
@@ -298,6 +392,7 @@
   }
 
   paintTabs();
+  paintFilters();
   try {
     [classes, sessions] = await Promise.all([
       Data.listClasses(studio.id),

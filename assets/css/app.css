@@ -267,6 +267,24 @@ body {
 .segment-item:hover { color: var(--ink); }
 .segment-item.is-active { background: var(--ink); color: #fff; }
 
+/* Toggle chip used by the sessions filter bar. */
+.filter-chip {
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.filter-chip:hover { border-color: rgba(30, 11, 16, 0.25); color: var(--ink); }
+.filter-chip.is-active {
+  background: var(--burgundy);
+  border-color: var(--burgundy);
+  color: #fff;
+}
+
 /* ------------------------------------------------------------ pills/tags */
 
 .pill {
