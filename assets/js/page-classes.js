@@ -5,6 +5,7 @@
 
   const view = Util.$('#view');
   const DISCIPLINES = ['Yoga', 'Pilates', 'Boxe', 'Cycling', 'Dance', 'Wellness', 'HIIT'];
+  const DIFFICULTY_LEVELS = ['Débutant', 'Intermédiaire', 'Avancé'];
   let classes = [];
   let filter = 'all'; // all | active | archived
 
@@ -69,6 +70,11 @@
               : ''
           }
           <div class="mt-3 flex flex-wrap gap-1.5">
+            ${
+              c.difficulty_level
+                ? `<span class="pill">${Util.escapeHtml(c.difficulty_level)}</span>`
+                : ''
+            }
             ${meta
               .map(
                 (m) =>
@@ -141,6 +147,18 @@
               ).join('')}
             </select>
           </div>
+          <div>
+            <label class="label" for="f-difficulty">Difficulty level</label>
+            <select class="field" id="f-difficulty" name="difficulty_level">
+              <option value="" ${c.difficulty_level ? '' : 'selected'}>Non précisé</option>
+              ${DIFFICULTY_LEVELS.map(
+                (level) =>
+                  `<option value="${Util.escapeHtml(level)}" ${
+                    c.difficulty_level === level ? 'selected' : ''
+                  }>${Util.escapeHtml(level)}</option>`
+              ).join('')}
+            </select>
+          </div>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
               <label class="label" for="f-duration">Duration (min)</label>
@@ -201,6 +219,7 @@
           const payload = {
             name,
             discipline,
+            difficulty_level: form.difficulty_level.value || null,
             description: form.description.value.trim() || null,
             duration_minutes: form.duration_minutes.value ? Number(form.duration_minutes.value) : null,
             max_capacity: form.max_capacity.value ? Number(form.max_capacity.value) : null,

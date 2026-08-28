@@ -4,7 +4,7 @@
    class_sessions -> classes.studio_id using PostgREST inner embeds. */
 window.Data = (function () {
   const CLASS_FIELDS =
-    'id, studio_id, name, discipline, description, duration_minutes, max_capacity, credits_required, is_active';
+    'id, studio_id, name, discipline, difficulty_level, description, duration_minutes, max_capacity, credits_required, is_active';
 
   function unwrap({ data, error }) {
     if (error) throw new Error(error.message || 'Request failed');
