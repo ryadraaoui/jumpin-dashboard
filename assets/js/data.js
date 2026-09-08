@@ -47,7 +47,12 @@ window.Data = (function () {
      studios. They mirror the user app's own onboarding (users.objectif /
      vibe / planning) and are absent on a stock schema, so the app asks once
      and only sends what the table can actually hold. */
-  const OPTIONAL_STUDIO_COLUMNS = ['objectif', 'vibe', 'planning'];
+  const OPTIONAL_STUDIO_COLUMNS = [
+    'objectif', 'vibe', 'planning',
+    // Location. `lat`/`lng` are the columns the iOS app decodes
+    // (DBStudio.lat/lng); the others are extra address detail.
+    'lat', 'lng', 'city', 'country', 'formatted_address',
+  ];
   let studioExtras = null;
 
   async function detectStudioColumns() {

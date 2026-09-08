@@ -11,6 +11,9 @@
 
   const view = Util.$('#view');
   let current = null; // the studio row as last saved
+  let address = null; // the shared autocomplete widget, bound on each render
+  let savedAddress = ''; // the address text as stored, to detect an edit
+  let studioExtras = []; // location columns that exist on studios
   let coverFile = null; // a newly chosen file, not yet uploaded
   let coverPreviewUrl = null;
 
@@ -22,6 +25,7 @@
     <div id="panel" class="mt-5">${Util.skeleton(4)}</div>`;
 
   try {
+    studioExtras = await Data.detectStudioColumns();
     current = await Data.getStudio(studio.id);
   } catch (error) {
     console.log('studios read error:', error);
@@ -68,8 +72,10 @@
 
         <div>
           <label class="label" for="f-address">Address</label>
-          <input class="field" id="f-address" name="address" required maxlength="240"
-                 autocomplete="street-address" value="${Util.escapeHtml(current.address || '')}" />
+          ${AddressInput.markup({
+            value: current.address || '',
+            hint: 'Modifiez l’adresse en choisissant une suggestion marocaine — la position sur la carte suit.',
+          })}
         </div>
 
         <div>
@@ -145,6 +151,17 @@
 
   function wire() {
     const form = Util.$('#settings-form');
+
+    // Same widget as the onboarding — assets/js/address-autocomplete.js.
+    savedAddress = (current.address || '').trim();
+    address = AddressInput.attach({
+      input: Util.$('#f-address'),
+      list: Util.$('#f-address-suggestions'),
+      status: Util.$('#f-address-status'),
+      hint: Util.$('#f-address-hint'),
+      neighborhoodInput: Util.$('#f-neighborhood'),
+      onPick: () => clearMessages(),
+    });
     const errEl = Util.$('#form-error');
     const okEl = Util.$('#form-success');
     const saveBtn = Util.$('#save');
@@ -201,6 +218,7 @@
     /* ---- discard ---- */
 
     Util.$('#reset').addEventListener('click', () => {
+      savedAddress = (current.address || '').trim();
       coverFile = null;
       if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
       coverPreviewUrl = null;
@@ -215,10 +233,21 @@
 
       const name = form.name.value.trim();
       const neighborhood = form.neighborhood.value.trim();
-      const address = form.address.value.trim();
+      const addressText = form.address.value.trim();
       if (!name) return showError('Donnez un nom à votre studio.');
       if (!neighborhood) return showError('Ajoutez le quartier que les membres recherchent.');
-      if (!address) return showError('Ajoutez l’adresse.');
+      if (!addressText) return showError('Ajoutez l’adresse.');
+
+      /* A changed address must come with fresh coordinates, or the map pin
+         would keep pointing at the old place. An untouched address keeps
+         whatever is already stored. */
+      const place = address.picked();
+      const addressChanged = addressText !== savedAddress;
+      if (addressChanged && (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lng))) {
+        return showError(
+          'Choisissez une adresse marocaine dans la liste de suggestions pour mettre à jour la position sur la carte.'
+        );
+      }
 
       const disciplines = Util.$$('input[name="disciplines"]:checked', form).map((box) => box.value);
       if (!disciplines.length) return showError('Choisissez au moins une discipline.');
@@ -229,12 +258,23 @@
         name,
         description: form.description.value.trim() || null,
         neighborhood,
-        address,
+        address: addressText,
         phone: form.phone.value.trim() || null,
         disciplines,
         gender_restriction:
           Util.$('input[name="gender_restriction"]:checked', form)?.value || null,
       };
+
+      /* Coordinates come from the chosen suggestion. lat/lng are the columns
+         the iOS map reads; the rest are sent only if the table has them. */
+      if (place) {
+        payload.address = place.formatted;
+        if (studioExtras.includes('lat')) payload.lat = place.lat;
+        if (studioExtras.includes('lng')) payload.lng = place.lng;
+        if (studioExtras.includes('city')) payload.city = place.city;
+        if (studioExtras.includes('country')) payload.country = place.country;
+        if (studioExtras.includes('formatted_address')) payload.formatted_address = place.formatted;
+      }
 
       if (coverFile) {
         saveBtn.textContent = 'Envoi de l’image…';

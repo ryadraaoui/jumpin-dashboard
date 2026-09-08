@@ -145,6 +145,66 @@ you which layer said no:
 `current user: <uuid>` before firing and refuse to send without a session, so an
 RLS refusal with a real uuid in the console is a policy problem, not a lost token.
 
+## Studio location (address autocomplete)
+
+The address field in **onboarding** and in **Paramètres du studio** is a
+Morocco-only autocomplete. Both use the same widget
+(`assets/js/address-autocomplete.js`) over the same provider layer
+(`assets/js/geocode.js`) — there is no second implementation. The coordinates
+saved are the ones the provider returned for the chosen suggestion; nothing is
+inferred from the typed text.
+
+In settings, an address left untouched saves as before. Editing the text drops
+the confirmed coordinates, and saving is refused until a suggestion is picked —
+so a changed address can never keep the old map pin.
+
+**Provider.** `assets/js/geocode.js` supports three, chosen in `APP_CONFIG`:
+
+| `GEOCODER_PROVIDER` | Key needed | Country restriction | Casablanca bias |
+|---|---|---|---|
+| `nominatim` (default) | no | `countrycodes=ma` | `viewbox` + `bounded=0` |
+| `mapbox` | yes | `country=ma` | `proximity` |
+| `google` | yes | `components=country:MA` | `bounds` |
+
+Whatever the provider returns is filtered again on our side: a result is only
+offered if its country code is `ma` **and** it has finite coordinates. A
+provider that ignored the restriction still could not surface a foreign address.
+
+**Keys are never committed.** `config.js` ships `GEOCODER_KEY: ''`. To use a
+paid provider, copy `config.local.example.js` to `config.local.js`
+(git-ignored) and load it after `config.js`; at deploy time generate it from
+the environment:
+
+```bash
+echo "window.APP_CONFIG_LOCAL={GEOCODER_PROVIDER:'mapbox',GEOCODER_KEY:'$GEOCODER_KEY'};" > config.local.js
+```
+
+### Columns
+
+`studios.lat` and `studios.lng` already exist and are `double precision` —
+**these are the columns the iOS app reads** (`DBStudio.lat/lng` →
+`Studio.latitude/longitude` → the map pin). Do not add `latitude`/`longitude`:
+the app would ignore them.
+
+The remaining address fields are optional. The onboarding detects which exist
+and sends only those, so setup keeps working before the migration is run:
+
+```sql
+alter table studios
+  add column if not exists city              text,
+  add column if not exists country           text,
+  add column if not exists formatted_address text;
+
+-- lat/lng already exist as double precision. If yours does not have them:
+-- alter table studios
+--   add column if not exists lat double precision,
+--   add column if not exists lng double precision;
+```
+
+Nothing backfills existing rows: a studio with an address but no coordinates
+keeps loading, and the iOS app leaves it off the map rather than pinning it
+at (0, 0).
+
 ## How scoping works
 
 `class_sessions` and `bookings` have no `studio_id` column, so they are reached

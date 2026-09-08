@@ -87,8 +87,7 @@
         </div>
         <div>
           <label class="label" for="f-address">Address</label>
-          <input class="field" id="f-address" name="address" required maxlength="240"
-                 autocomplete="street-address" placeholder="18 rue de Bretagne, 75003 Paris" />
+          ${AddressInput.markup()}
         </div>
         <div>
           <label class="label" for="f-phone">Phone number</label>
@@ -199,6 +198,19 @@
   const fileInput = Util.$('#f-cover');
 
   Util.$('#signout').addEventListener('click', Auth.signOut);
+
+  /* ---------- address autocomplete (Morocco only) ---------- */
+
+  // Same widget as the studio settings — see assets/js/address-autocomplete.js.
+  const addressField = AddressInput.attach({
+    input: Util.$('#f-address'),
+    list: Util.$('#f-address-suggestions'),
+    status: Util.$('#f-address-status'),
+    hint: Util.$('#f-address-hint'),
+    neighborhoodInput: Util.$('#f-neighborhood'),
+    onPick: () => clearError(),
+  });
+
 
   /* ---------- steps ---------- */
 
@@ -329,6 +341,12 @@
       if (!name) return showError('Give your studio a name.');
       if (!neighborhood) return showError('Add the neighborhood members will search for.');
       if (!address) return showError('Add the street address.');
+      const place = addressField.picked();
+      if (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lng)) {
+        return showError(
+          'Choisissez une adresse marocaine dans la liste de suggestions pour enregistrer la position sur la carte.'
+        );
+      }
       goTo(2);
       return;
     }
@@ -393,6 +411,18 @@
     if (studioExtras.includes('objectif')) payload.objectif = objectif;
     if (studioExtras.includes('vibe')) payload.vibe = vibe;
     if (studioExtras.includes('planning')) payload.planning = planning;
+
+    /* Location. Coordinates come from the chosen suggestion, never from
+       parsing the text. lat/lng are the columns the iOS map reads. */
+    const place = addressField.picked();
+    if (place) {
+      if (studioExtras.includes('lat')) payload.lat = place.lat;
+      if (studioExtras.includes('lng')) payload.lng = place.lng;
+      if (studioExtras.includes('city')) payload.city = place.city;
+      if (studioExtras.includes('country')) payload.country = place.country;
+      if (studioExtras.includes('formatted_address')) payload.formatted_address = place.formatted;
+      if (place.neighborhood && !payload.neighborhood) payload.neighborhood = place.neighborhood;
+    }
 
     try {
       await Data.createStudio(user.id, payload);
