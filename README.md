@@ -158,26 +158,43 @@ In settings, an address left untouched saves as before. Editing the text drops
 the confirmed coordinates, and saving is refused until a suggestion is picked —
 so a changed address can never keep the old map pin.
 
-**Provider.** `assets/js/geocode.js` supports three, chosen in `APP_CONFIG`:
+**Provider.** `assets/js/geocode.js` picks the most accurate provider that is
+configured — `GEOCODER_PROVIDER: 'auto'` resolves in this order:
 
-| `GEOCODER_PROVIDER` | Key needed | Country restriction | Casablanca bias |
-|---|---|---|---|
-| `nominatim` (default) | no | `countrycodes=ma` | `viewbox` + `bounded=0` |
-| `mapbox` | yes | `country=ma` | `proximity` |
-| `google` | yes | `components=country:MA` | `bounds` |
+| Order | Provider | Key | Country restriction | Casablanca bias | Business names |
+|---|---|---|---|---|---|
+| 1 | Google Places | `GOOGLE_PLACES_KEY` | `componentRestrictions: {country:'ma'}` | `bounds` | yes |
+| 2 | Mapbox | `MAPBOX_TOKEN` | `country=ma` | `proximity` | yes (`poi`) |
+| 3 | Nominatim | none | `countrycodes=ma` | `viewbox`+`bounded=0` | patchy |
 
-Whatever the provider returns is filtered again on our side: a result is only
-offered if its country code is `ma` **and** it has finite coordinates. A
-provider that ignored the restriction still could not surface a foreign address.
+Nominatim is a **last resort only**, so the field still works with no key: it
+misses house numbers (`12 Rue Ahmed El Figuigui Casablanca` → nothing) and most
+business names. Configure Google or Mapbox for production.
 
-**Keys are never committed.** `config.js` ships `GEOCODER_KEY: ''`. To use a
-paid provider, copy `config.local.example.js` to `config.local.js`
-(git-ignored) and load it after `config.js`; at deploy time generate it from
-the environment:
+Google Places has no CORS on its REST endpoints, so that provider loads the Maps
+JavaScript API with the Places library and uses `AutocompleteService` +
+`PlacesService.getDetails` (one session token per lookup). Mapbox and Nominatim
+are plain `fetch`.
+
+Whatever the provider returns is filtered again here: a result is only offered
+if its country code is `ma` **and** it has finite coordinates.
+
+**Manual pin.** If autocomplete cannot find the exact spot, "Ajuster sur la
+carte" opens a small Leaflet map (OpenStreetMap tiles, keyless, independent of
+the geocoder). Dragging or clicking places a pin, the point is reverse-geocoded
+for its address, and "Utiliser ce point" makes those coordinates the saved ones.
+A pin outside Morocco is refused.
+
+**Keys are never committed.** `config.js` ships both key slots empty. Copy
+`config.local.example.js` to `config.local.js` (git-ignored) and load it after
+`config.js`; generate it from the environment at deploy time:
 
 ```bash
-echo "window.APP_CONFIG_LOCAL={GEOCODER_PROVIDER:'mapbox',GEOCODER_KEY:'$GEOCODER_KEY'};" > config.local.js
+echo "window.APP_CONFIG_LOCAL={GOOGLE_PLACES_KEY:'$GOOGLE_PLACES_KEY'};" > config.local.js
 ```
+
+Restrict the key by HTTP referrer (Google) or URL (Mapbox) — a browser key is
+visible to anyone who views source, so the referrer restriction is what protects it.
 
 ### Columns
 

@@ -10,8 +10,12 @@ window.APP_CONFIG = {
      Morocco-only autocomplete works with no setup. To use a paid provider do
      NOT put the token here — copy config.local.example.js to config.local.js
      (git-ignored) and load it after this file. */
-  GEOCODER_PROVIDER: 'nominatim', // 'nominatim' | 'mapbox' | 'google'
-  GEOCODER_KEY: '',
+  /* 'auto' picks the most accurate provider that is configured:
+     Google Places -> Mapbox -> Nominatim (keyless last resort, misses house
+     numbers and most business names — not a production choice). */
+  GEOCODER_PROVIDER: 'auto', // 'auto' | 'google' | 'mapbox' | 'nominatim'
+  GOOGLE_PLACES_KEY: '',
+  MAPBOX_TOKEN: '',
 };
 
 /* Local overrides win, so a deploy can inject a key without editing this

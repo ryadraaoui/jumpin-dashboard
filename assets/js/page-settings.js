@@ -72,10 +72,7 @@
 
         <div>
           <label class="label" for="f-address">Address</label>
-          ${AddressInput.markup({
-            value: current.address || '',
-            hint: 'Modifiez l’adresse en choisissant une suggestion marocaine — la position sur la carte suit.',
-          })}
+          ${AddressInput.markup({ value: current.address || '' })}
         </div>
 
         <div>
