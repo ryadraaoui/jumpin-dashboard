@@ -1,0 +1,352 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+
+/* ─────────────────────────────────────────────────────────────
+   Design tokens — Académie de Sherbrooke
+   Brand navy / red are the brief's suggested values. Replace with
+   values sampled from the official logo file once supplied
+   (see docs/CONTENT_STATUS.md).
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --background: #ffffff;
+  --foreground: #10132e;
+
+  --brand-navy: #101061;
+  --brand-red: #e50924;
+  --brand-red-hover: #c80720;
+
+  --lavender-glass: rgba(237, 232, 252, 0.65);
+  --lavender-glass-strong: rgba(237, 232, 252, 0.86);
+  --lavender: #ede8fc;
+  --lavender-soft: #f7f5fc;
+
+  --surface: #ffffff;
+  --surface-secondary: #fafafc;
+
+  --border-subtle: #e8e7ee;
+  --border-strong: #d4d2e0;
+  --text-secondary: #5f6170;
+
+  --radius-card: 20px;
+  --radius-pill: 999px;
+
+  --nav-h: 76px;
+  --nav-h-compact: 64px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: var(--brand-navy);
+  --color-red: var(--brand-red);
+  --color-red-hover: var(--brand-red-hover);
+  --color-lavender: var(--lavender);
+  --color-lavender-soft: var(--lavender-soft);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-secondary);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-muted: var(--text-secondary);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --radius-card: var(--radius-card);
+  --ease-out: var(--ease-out);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    scroll-padding-top: 120px;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    overflow-x: clip;
+  }
+  /* Grid children may shrink below their content width (prevents mobile overflow). */
+  .grid > * {
+    min-width: 0;
+  }
+  ::selection {
+    background: var(--lavender);
+    color: var(--brand-navy);
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand-navy);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* ── Typography scale (fluid) ─────────────────────────────── */
+@layer components {
+  .t-display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(3rem, 6.2vw, 6.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: var(--brand-navy);
+  }
+  .t-h1 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.6rem, 5vw, 4.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    color: var(--brand-navy);
+  }
+  .t-h2 {
+    font-weight: 600;
+    font-size: clamp(1.9rem, 3.4vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    color: var(--brand-navy);
+  }
+  .t-h3 {
+    font-weight: 600;
+    font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--brand-navy);
+  }
+  .t-lead {
+    font-size: clamp(1.075rem, 1.35vw, 1.3rem);
+    line-height: 1.55;
+    color: var(--text-secondary);
+    letter-spacing: -0.01em;
+  }
+  .t-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brand-navy);
+  }
+  .t-body {
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .container-site {
+    width: 100%;
+    max-width: 1320px;
+    margin-inline: auto;
+    padding-inline: clamp(16px, 4vw, 40px);
+  }
+  .section {
+    padding-block: clamp(4.5rem, 10vw, 8.5rem);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+  }
+
+  /* Interactive card — 3px lift, stronger border, minimal shadow */
+  .card-link {
+    transition:
+      transform 220ms var(--ease-out),
+      border-color 220ms var(--ease-out),
+      box-shadow 220ms var(--ease-out);
+  }
+  .card-link:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+    box-shadow: 0 10px 30px -14px rgba(16, 16, 97, 0.14);
+  }
+  .card-link .card-arrow {
+    transition: transform 220ms var(--ease-out);
+  }
+  .card-link:hover .card-arrow {
+    transform: translateX(3px);
+  }
+
+  .divider {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .input {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface);
+    padding: 0 16px;
+    font-size: 1rem;
+    color: var(--foreground);
+    transition:
+      border-color 180ms var(--ease-out),
+      box-shadow 180ms var(--ease-out);
+  }
+  .input::placeholder {
+    color: #8a8c99;
+  }
+  .input:hover {
+    border-color: var(--border-strong);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--brand-navy);
+    box-shadow: 0 0 0 4px rgba(16, 16, 97, 0.08);
+  }
+  .input[aria-invalid="true"] {
+    border-color: var(--brand-red);
+  }
+  select.input {
+    appearance: none;
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23101061' stroke-width='1.5' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  textarea.input {
+    padding-block: 12px;
+    min-height: 120px;
+  }
+  .label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--brand-navy);
+    margin-bottom: 6px;
+  }
+}
+
+/* ── Floating glass navbar — the site's signature ─────────── */
+.floating-navbar {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1440px, calc(100% - 24px));
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 14px;
+  border-radius: var(--radius-pill);
+  /* Opaque fallback first */
+  background: #f3f0fd;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 30px rgba(20, 16, 70, 0.05);
+  z-index: 1000;
+  transition:
+    height 250ms var(--ease-out),
+    background-color 250ms var(--ease-out),
+    border-color 250ms var(--ease-out),
+    box-shadow 250ms var(--ease-out),
+    top 250ms var(--ease-out);
+}
+/* Only the standard property is written: the build adds the -webkit- prefix.
+   (Writing both lets the minifier collapse them into the prefixed one only.) */
+@supports (backdrop-filter: blur(1px)) {
+  .floating-navbar {
+    background: var(--lavender-glass);
+    backdrop-filter: blur(24px) saturate(1.4);
+  }
+  .floating-navbar[data-scrolled="true"] {
+    background: var(--lavender-glass-strong);
+  }
+}
+@media (min-width: 1024px) {
+  .floating-navbar {
+    top: 20px;
+    width: min(1440px, calc(100% - 64px));
+    height: var(--nav-h);
+    padding: 0 12px 0 20px;
+  }
+  .floating-navbar[data-scrolled="true"] {
+    top: 14px;
+    height: var(--nav-h-compact);
+  }
+}
+.floating-navbar[data-scrolled="true"] {
+  border-color: rgba(16, 16, 97, 0.09);
+  box-shadow: 0 10px 34px rgba(20, 16, 70, 0.07);
+}
+
+/* ── Progressive reveal (only hides content once JS has booted) ─ */
+html.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+html.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Hero entrance — CSS only, so LCP text is never JS-gated ─ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes unveil {
+  from {
+    opacity: 0;
+    clip-path: inset(6% 6% 6% 6% round 28px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0 round 28px);
+  }
+}
+.enter {
+  animation: rise 700ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+.enter-media {
+  animation: unveil 900ms var(--ease-out) both;
+  animation-delay: var(--d, 200ms);
+}
+
+/* ── Reduced motion: everything visible, nothing moves ─────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  html.js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .card-link:hover {
+    transform: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}

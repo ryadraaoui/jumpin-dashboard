@@ -1,5 +1,9 @@
 # Studio Admin Dashboard
 
+> This repository also contains **`sherbrooke-site/`**, a separate Next.js project for the
+> Académie de Sherbrooke — Campus Casablanca website. It has its own `package.json` and README,
+> and does not affect the dashboard below.
+
 A studio owner signs in, and every screen is scoped to the one studio where
 `studios.owner_id = auth.uid()`.
 
